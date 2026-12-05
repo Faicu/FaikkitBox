@@ -27,9 +27,11 @@ describe("reguli", () => {
     expect(g("TV 2018", "Tizen", { model: "UE32N5372" })).toBe("no?");
   });
 
-  it("TCL Google TV", () => {
-    expect(g("TCL 55C6K Pro", "Android", { product: "Plex for Android (TV)" })).toBe("yes");
-    expect(g("Living", "Android", { model: "C6K" })).toBe("yes");
+  it("TCL Google TV, modelul din sesiuni", () => {
+    expect(g("Living", "Android", { model: "tcl9618", product: "Plex for Android (TV)" })).toBe(
+      "yes?",
+    );
+    expect(g("TCL 55C6K Pro", "Android")).toBe("yes?");
   });
 
   it("telefoane, tablete, box-uri", () => {

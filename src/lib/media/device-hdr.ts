@@ -61,10 +61,16 @@ export function guessDeviceHdr(d: DeviceInfo): DeviceHdrGuess {
   const product = (d.product ?? "").trim();
   const text = `${model} ${name}`;
 
-  // TCL Google TV 2026 (QD-MiniLED C6K), pe Android: numele vine din Plex sau
-  // din modelul raportat în sesiuni.
-  if (/android/i.test(platform) && /\btcl\b|\bc6k\b/i.test(text)) {
-    return { verdict: "yes", sure: true, category: "tv", reason: "TV TCL QD-MiniLED — are HDR" };
+  // TCL (Android/Google TV): sesiunile raportează „tcl9618", fără modelul
+  // exact; televizoarele TCL de azi au aproape toate HDR, dar cele mici sau
+  // ieftine pot lipsi, deci „probabil".
+  if (/android/i.test(platform) && /tcl/i.test(text)) {
+    return {
+      verdict: "yes",
+      sure: false,
+      category: "tv",
+      reason: "TV TCL — aproape toate au HDR, cu excepția modelelor mici sau ieftine",
+    };
   }
 
   if (/webos/i.test(platform) || /^lg\b/i.test(name) || /plex for lg/i.test(product)) {
