@@ -27,6 +27,11 @@ describe("reguli", () => {
     expect(g("TV 2018", "Tizen", { model: "UE32N5372" })).toBe("no?");
   });
 
+  it("TCL Google TV", () => {
+    expect(g("TCL 55C6K Pro", "Android", { product: "Plex for Android (TV)" })).toBe("yes");
+    expect(g("Living", "Android", { model: "C6K" })).toBe("yes");
+  });
+
   it("telefoane, tablete, box-uri", () => {
     expect(g("iPhone", "iOS")).toBe("yes?");
     expect(g("Xiaomi 14T Pro", "Android")).toBe("yes?");
@@ -89,21 +94,24 @@ describe("prioritatea surselor", () => {
 });
 
 describe("pickDevices", () => {
-  it("cel mai folosit din fereastră și ultimul", () => {
-    const views = [
-      { deviceId: 6, viewedAt: 100 },
-      { deviceId: 6, viewedAt: 110 },
-      { deviceId: 7, viewedAt: 120 },
-      { deviceId: 9, viewedAt: 10 },
-      { deviceId: 9, viewedAt: 11 },
-      { deviceId: 9, viewedAt: 12 },
-      { viewedAt: 130 },
-    ];
-    expect(pickDevices(views, 50)).toEqual({ usual: 6, last: 7 });
+  const DAY = 86400;
+  const now = 100 * DAY;
+  const at = (daysAgo: number, deviceId?: number) => ({ deviceId, viewedAt: now - daysAgo * DAY });
+
+  it("cel mai folosit recent și ultimul", () => {
+    const views = [at(5, 6), at(6, 6), at(1, 7), at(2), at(8, 9)];
+    expect(pickDevices(views, now)).toEqual({ usual: 6, last: 7 });
+  });
+
+  it("după mutarea pe alt TV, cel vechi nu mai e „obișnuit”", () => {
+    // Samsung: 30 de vizionări între 60 și 25 de zile în urmă; TCL: 8 în ultimele 24.
+    const old = Array.from({ length: 30 }, (_, i) => at(25 + i, 1));
+    const fresh = Array.from({ length: 8 }, (_, i) => at(3 + i * 3, 2));
+    expect(pickDevices([...old, ...fresh, at(0, 3)], now)).toEqual({ usual: 2, last: 3 });
   });
 
   it("fără vizionări recente, cel obișnuit e ultimul", () => {
-    expect(pickDevices([{ deviceId: 3, viewedAt: 5 }], 50)).toEqual({ usual: 3, last: 3 });
-    expect(pickDevices([], 50)).toBeNull();
+    expect(pickDevices([at(50, 3)], now)).toEqual({ usual: 3, last: 3 });
+    expect(pickDevices([], now)).toBeNull();
   });
 });

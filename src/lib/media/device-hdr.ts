@@ -61,6 +61,12 @@ export function guessDeviceHdr(d: DeviceInfo): DeviceHdrGuess {
   const product = (d.product ?? "").trim();
   const text = `${model} ${name}`;
 
+  // TCL Google TV 2026 (QD-MiniLED C6K), pe Android: numele vine din Plex sau
+  // din modelul raportat în sesiuni.
+  if (/android/i.test(platform) && /\btcl\b|\bc6k\b/i.test(text)) {
+    return { verdict: "yes", sure: true, category: "tv", reason: "TV TCL QD-MiniLED — are HDR" };
+  }
+
   if (/webos/i.test(platform) || /^lg\b/i.test(name) || /plex for lg/i.test(product)) {
     return lgGuess(text);
   }
@@ -204,26 +210,33 @@ export function resolveDeviceHdr(d: DeviceInfo, ev: DeviceHdrEvidence): Resolved
   return { ...guess, source: "rules" };
 }
 
-// Dispozitivul cel mai folosit în fereastră și ultimul folosit, din
-// vizionările utilizatorului (orice ordine). null dacă nu are niciuna cu
-// dispozitiv cunoscut.
+// Dispozitivul „obișnuit" și ultimul folosit, din vizionările utilizatorului
+// (orice ordine). Vizionările recente cântăresc mai mult (înjumătățire la 14
+// zile), iar un dispozitiv nevăzut de 30 de zile nu mai poate fi „obișnuit":
+// după ce te muți pe alt TV, cel vechi dispare singur din indiciu. null dacă nu
+// are nicio vizionare cu dispozitiv cunoscut.
+const HALF_LIFE_DAYS = 14;
+const STALE_DAYS = 30;
+
 export function pickDevices(
   views: Array<{ deviceId?: number; viewedAt: number }>,
-  sinceSec: number,
+  nowSec: number,
 ): { usual: number; last: number } | null {
-  const counts = new Map<number, number>();
+  const weights = new Map<number, number>();
   let last: { id: number; at: number } | null = null;
   for (const v of views) {
     if (v.deviceId == null) continue;
     if (!last || v.viewedAt > last.at) last = { id: v.deviceId, at: v.viewedAt };
-    if (v.viewedAt >= sinceSec) counts.set(v.deviceId, (counts.get(v.deviceId) ?? 0) + 1);
+    const ageDays = Math.max(0, nowSec - v.viewedAt) / 86400;
+    if (ageDays > STALE_DAYS) continue;
+    weights.set(v.deviceId, (weights.get(v.deviceId) ?? 0) + 0.5 ** (ageDays / HALF_LIFE_DAYS));
   }
   if (!last) return null;
   let usual = last.id;
   let best = 0;
-  for (const [id, n] of counts) {
-    if (n > best) {
-      best = n;
+  for (const [id, w] of weights) {
+    if (w > best) {
+      best = w;
       usual = id;
     }
   }

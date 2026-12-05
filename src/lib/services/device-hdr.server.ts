@@ -11,9 +11,6 @@ import {
   type HdrVerdict,
 } from "../media/device-hdr";
 
-// Fereastra pentru „dispozitivul obișnuit".
-const USUAL_WINDOW_DAYS = 60;
-
 export interface HdrDeviceHint {
   clientId: string;
   name: string;
@@ -128,8 +125,7 @@ async function userViews(userId: number) {
 export async function getHdrHintForUser(userId: number): Promise<HdrHint | null> {
   const views = await userViews(userId);
   if (!views) return null;
-  const sinceSec = Math.floor(Date.now() / 1000) - USUAL_WINDOW_DAYS * 86400;
-  const picked = pickDevices(views, sinceSec);
+  const picked = pickDevices(views, Math.floor(Date.now() / 1000));
   if (!picked) return null;
   const devices = await plexDevices();
   const usual = await hintFor(devices.get(picked.usual));
