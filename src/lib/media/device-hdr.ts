@@ -96,7 +96,7 @@ export function guessDeviceHdr(d: DeviceInfo): DeviceHdrGuess {
   if (/android/i.test(platform)) {
     // Aplicația își spune varianta în `product`: „Plex for Android (TV)" sau
     // „(Mobile)". Fără sesiune văzută rămâne doar numele dat de utilizator.
-    if (/\(tv\)/i.test(product) || BOX.test(name)) {
+    if (/\(tv\)|fire\s*tv/i.test(product) || BOX.test(name)) {
       return unknown("box", "TV sau box Android — depinde de televizor, nu știu sigur");
     }
     if (TABLET.test(text)) return tablet();
@@ -110,6 +110,11 @@ export function guessDeviceHdr(d: DeviceInfo): DeviceHdrGuess {
       category: "computer",
       reason: "browser sau calculator — laptopurile și monitoarele de obicei nu au HDR",
     };
+  }
+  // Platformă neclară, dar aplicația spune că e pe un televizor: altfel redarea
+  // HDR directă observată n-ar mai conta (categoria „other" nu e TV/box).
+  if (/smart tvs|\(tv\)|fire\s*tv|roku/i.test(product)) {
+    return unknown("box", "aplicație de TV — depinde de televizorul pe care rulează, nu știu sigur");
   }
   return unknown("other", "nu știu sigur dacă are HDR");
 }

@@ -34,6 +34,19 @@ describe("reguli", () => {
     expect(g("TCL 55C6K Pro", "Android")).toBe("yes?");
   });
 
+  it("aplicația de TV fără platformă clară rămâne box, ca dovada HDR să conteze", () => {
+    const hdr = { userAnswer: null, hdrDirectAt: 1 };
+    const fire = { name: "Fire", platform: "Android", product: "Plex for Amazon FireTV" };
+    expect(guessDeviceHdr(fire).category).toBe("box");
+    expect(resolveDeviceHdr(fire, hdr).verdict).toBe("yes");
+    const gecko = { name: "Sala", platform: "Plex", product: "Plex for Smart TVs" };
+    expect(guessDeviceHdr(gecko).category).toBe("box");
+    expect(resolveDeviceHdr(gecko, hdr).source).toBe("observed");
+    expect(guessDeviceHdr({ name: "x", platform: "Plex", product: "Plex Cast" }).category).toBe(
+      "other",
+    );
+  });
+
   it("telefoane, tablete, box-uri", () => {
     expect(g("iPhone", "iOS")).toBe("yes?");
     expect(g("Xiaomi 14T Pro", "Android")).toBe("yes?");
