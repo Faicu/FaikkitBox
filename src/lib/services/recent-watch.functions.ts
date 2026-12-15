@@ -110,6 +110,13 @@ async function syncRecentWatchCache(db: import("node:sqlite").DatabaseSync): Pro
      LIMIT 1`,
   );
 
+  // Titlul șters din Plex vine din istoric fără ratingKey și fără rând în
+  // `media`, deci fără poster — îl luăm de la o altă vizionare a aceluiași titlu.
+  const posterByTitle = db.prepare(
+    `SELECT poster_path FROM recent_watch_cache
+     WHERE poster_path IS NOT NULL AND (title = ? OR show = ?) LIMIT 1`,
+  );
+
   let maxViewedAt = historySyncedUpTo;
   db.exec("BEGIN");
   try {
@@ -134,6 +141,13 @@ async function syncRecentWatchCache(db: import("node:sqlite").DatabaseSync): Pro
         key = HISTORY_KEY_PREFIX + e.historyId;
       }
       const m = mediaByKey.get(key);
+      const name = isEpisode ? (m?.title ?? e.show ?? null) : (m?.title ?? e.title);
+      const posterPath =
+        m?.poster_path ??
+        (name
+          ? ((posterByTitle.get(name, name) as { poster_path: string } | undefined)?.poster_path ??
+            null)
+          : null);
       upsert({
         ratingKey: key,
         username: e.user!,
@@ -142,7 +156,7 @@ async function syncRecentWatchCache(db: import("node:sqlite").DatabaseSync): Pro
         show: isEpisode ? (m?.title ?? e.show ?? null) : null,
         season: e.season ?? null,
         episode: e.episode ?? null,
-        posterPath: m?.poster_path ?? null,
+        posterPath,
         viewedAt: e.viewedAt,
         viewOffsetMs: null,
         durationMs: null,
