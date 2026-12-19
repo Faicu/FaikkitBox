@@ -10,9 +10,6 @@ export interface ImmichData {
   videos?: number;
   usageBytes?: number;
   usageByUser?: Array<{ userName: string; usage: number; photos: number; videos: number }>;
-  activeJobs?: Array<{ name: string; active: number; waiting: number }>;
-  // Joburi terminate în ultimele 30s — vezi trackRecentJobs.
-  recentJobs?: Array<{ name: string; finishedAt: string }>;
   topUploaders?: Array<{
     userName: string;
     total: number;
@@ -20,7 +17,6 @@ export interface ImmichData {
     videos: number;
     usage: number;
   }>;
-  jobQueueDepth?: number;
   uploadsToday?: number;
   uploadsThisWeek?: number;
 }
@@ -31,26 +27,6 @@ let immichUploadsCache: {
   week: number | undefined;
   expiresAt: number;
 } | null = null;
-
-// Joburile Immich pentru câteva poze durează 2–5 secunde (miniaturi, text,
-// fețe — măsurat pe 26 sept. 2026), deci apăreau și dispăreau între două
-// reîmprospătări ale paginii. Un job care nu mai e activ rămâne afișat încă
-// 30s, ca „terminat”. Memoria e comună tuturor clienților (cererile trec prin
-// același cache), deci contează orice tab care a văzut jobul activ.
-const RECENT_JOB_MS = 30_000;
-const lastActiveAt = new Map<string, number>();
-
-function trackRecentJobs(activeNames: string[]): Array<{ name: string; finishedAt: string }> {
-  const now = Date.now();
-  for (const name of activeNames) lastActiveAt.set(name, now);
-  const recent: Array<{ name: string; finishedAt: string }> = [];
-  for (const [name, at] of lastActiveAt) {
-    if (activeNames.includes(name)) continue;
-    if (now - at > RECENT_JOB_MS) lastActiveAt.delete(name);
-    else recent.push({ name, finishedAt: new Date(at).toISOString() });
-  }
-  return recent;
-}
 
 // Cache partajat între toți clienții — vezi cachedAsync din ./shared.
 const IMMICH_TTL_MS = 800; // sub ritmul minim al clientului (1s) — vezi host.ts
@@ -158,29 +134,25 @@ async function collectImmichData(): Promise<ImmichData> {
           videos?: number;
         }>;
       }
-      type ImmichJobs = Record<string, { jobCounts?: { active?: number; waiting?: number } }>;
 
       // Upload counts sunt costisitoare (search paginat) — cache 30s
       let uploadsToday: number | undefined;
       let uploadsThisWeek: number | undefined;
       let version: ImmichVersion | null;
       let stats: ImmichStats | null;
-      let jobs: ImmichJobs | null;
       if (immichUploadsCache && immichUploadsCache.expiresAt > Date.now()) {
         uploadsToday = immichUploadsCache.today;
         uploadsThisWeek = immichUploadsCache.week;
-        [version, stats, jobs] = await Promise.all([
+        [version, stats] = await Promise.all([
           fetchJson<ImmichVersion>(`${url}/api/server/version`, { headers }).catch(() => null),
           fetchJson<ImmichStats>(`${url}/api/server/statistics`, { headers }),
-          fetchJson<ImmichJobs>(`${url}/api/jobs`, { headers }).catch(() => null),
         ]);
       } else {
         let freshToday: number | undefined;
         let freshWeek: number | undefined;
-        [version, stats, jobs, freshToday, freshWeek] = await Promise.all([
+        [version, stats, freshToday, freshWeek] = await Promise.all([
           fetchJson<ImmichVersion>(`${url}/api/server/version`, { headers }).catch(() => null),
           fetchJson<ImmichStats>(`${url}/api/server/statistics`, { headers }),
-          fetchJson<ImmichJobs>(`${url}/api/jobs`, { headers }).catch(() => null),
           countSince(startOfDayIso),
           countSince(weekAgoIso),
         ]);
@@ -203,17 +175,6 @@ async function collectImmichData(): Promise<ImmichData> {
           }))
         : [];
 
-      const activeJobs = jobs
-        ? Object.entries(jobs)
-            .map(([name, v]) => ({
-              name,
-              active: Number(v?.jobCounts?.active ?? 0),
-              waiting: Number(v?.jobCounts?.waiting ?? 0),
-            }))
-            .filter((j) => j.active > 0 || j.waiting > 0)
-        : [];
-      const recentJobs = trackRecentJobs(activeJobs.map((j) => j.name));
-
       const topUploaders = usageByUser
         .map((u) => ({
           userName: u.userName,
@@ -225,8 +186,6 @@ async function collectImmichData(): Promise<ImmichData> {
         .sort((a, b) => b.total - a.total)
         .slice(0, 5);
 
-      const jobQueueDepth = activeJobs.reduce((sum, j) => sum + j.active + j.waiting, 0);
-
       return {
         status: "ok",
         version: version ? `${version.major}.${version.minor}.${version.patch}` : undefined,
@@ -235,10 +194,7 @@ async function collectImmichData(): Promise<ImmichData> {
         videos: Number(stats?.videos ?? 0),
         usageBytes: Number(stats?.usage ?? 0),
         usageByUser,
-        activeJobs,
-        recentJobs,
         topUploaders,
-        jobQueueDepth,
         uploadsToday,
         uploadsThisWeek,
       };

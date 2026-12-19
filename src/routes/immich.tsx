@@ -1,15 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Images,
-  Film,
-  HardDrive,
-  Activity,
-  Upload,
-  Trophy,
-  ListChecks,
-  CheckCircle2,
-} from "lucide-react";
+import { Images, Film, HardDrive, Activity, Upload, Trophy } from "lucide-react";
 
 import { PageShell } from "@/components/PageShell";
 import { StatCard } from "@/components/StatCard";
@@ -24,7 +15,6 @@ import { TehnicSubNav } from "@/components/tehnic/TehnicSubNav";
 import { immichQuery } from "@/lib/queries";
 import { requireAdminBeforeLoad } from "@/lib/auth/admin-route-guard";
 import { formatBytes } from "@/lib/format";
-import { relativeTime } from "@/components/tehnic/utils";
 
 export const Route = createFileRoute("/immich")({
   beforeLoad: requireAdminBeforeLoad,
@@ -59,8 +49,8 @@ function ImmichPage() {
               <div key={i} className="h-20 skeleton-sweep rounded-2xl" />
             ))}
           </div>
-          <div className="grid grid-cols-3 gap-2">
-            {Array.from({ length: 3 }).map((_, i) => (
+          <div className="grid grid-cols-2 gap-2">
+            {Array.from({ length: 2 }).map((_, i) => (
               <div key={i} className="h-20 skeleton-sweep rounded-2xl" />
             ))}
           </div>
@@ -83,44 +73,6 @@ function ImmichPage() {
 
       {data?.status === "ok" && (
         <>
-          {/* Primul lucru din pagină, și doar când chiar există: un job în
-              curs (miniaturi, fețe, transcodare) e informația care se
-              schimbă; lipsa lui nu merită un rând. */}
-          {((data.activeJobs?.length ?? 0) > 0 || (data.recentJobs?.length ?? 0) > 0) && (
-            <section>
-              <h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Joburi
-              </h2>
-              <ul className="rounded-2xl glass-card divide-y divide-border stagger-in">
-                {data.activeJobs?.map((j) => (
-                  <li key={j.name} className="flex items-center justify-between px-3 py-2 text-sm">
-                    <span className="flex items-center gap-2">
-                      {j.active > 0 && <span className="live-dot" aria-hidden />}
-                      {jobName(j.name)}
-                    </span>
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      {j.active} active · {j.waiting} în așteptare
-                    </span>
-                  </li>
-                ))}
-                {/* Terminate de curând: joburile pentru câteva poze durează
-                    secunde și altfel n-ar apuca să fie văzute. */}
-                {data.recentJobs?.map((j) => (
-                  <li
-                    key={j.name}
-                    className="flex items-center justify-between px-3 py-2 text-sm text-muted-foreground"
-                  >
-                    <span className="flex items-center gap-2">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-                      {jobName(j.name)}
-                    </span>
-                    <span className="text-xs">terminat {relativeTime(j.finishedAt)}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
           <div className="grid grid-cols-2 gap-2">
             <StatCard
               label="Total fișiere"
@@ -148,10 +100,8 @@ function ImmichPage() {
             />
           </div>
 
-          {(data.uploadsToday != null ||
-            data.uploadsThisWeek != null ||
-            data.jobQueueDepth != null) && (
-            <div className="grid grid-cols-3 gap-2">
+          {(data.uploadsToday != null || data.uploadsThisWeek != null) && (
+            <div className="grid grid-cols-2 gap-2">
               <StatCard
                 label="Azi"
                 value={data.uploadsToday != null ? data.uploadsToday.toLocaleString() : "—"}
@@ -164,13 +114,6 @@ function ImmichPage() {
                 value={data.uploadsThisWeek != null ? data.uploadsThisWeek.toLocaleString() : "—"}
                 sub="încărcări"
                 icon={<Upload className="h-4 w-4" />}
-                accent="text-purple-400"
-              />
-              <StatCard
-                label="Coadă joburi"
-                value={(data.jobQueueDepth ?? 0).toLocaleString()}
-                sub="sarcini"
-                icon={<ListChecks className="h-4 w-4" />}
                 accent="text-purple-400"
               />
             </div>
@@ -229,13 +172,4 @@ function ImmichPage() {
       )}
     </PageShell>
   );
-}
-
-// „thumbnailGeneration” → „Thumbnail generation” — numele cozilor Immich.
-function jobName(name: string): string {
-  const words = name
-    .replace(/([A-Z])/g, " $1")
-    .trim()
-    .toLowerCase();
-  return words.charAt(0).toUpperCase() + words.slice(1);
 }
