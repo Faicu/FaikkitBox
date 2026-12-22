@@ -170,7 +170,7 @@ export const resetUserPassword = createServerFn({ method: "POST" })
 
     // Încercările greșite de dinainte nu trebuie să-l țină blocat cu parola nouă.
     const { resetRateLimit } = await import("./rate-limit");
-    resetRateLimit(`login:user:${target.username.trim().toLowerCase()}`);
+    resetRateLimit(`login:user:id:${data.id}`);
 
     const { logActivity } = await import("../activity-log");
     await logActivity(

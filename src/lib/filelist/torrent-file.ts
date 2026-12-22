@@ -103,6 +103,14 @@ export async function addTorrentFileCore(
   const source = input.source.trim();
   if (!source) return { status: "error", error: "Alege sursa" };
 
+  // Doar http(s): link-ul ajunge în butonul din fișă, văzut de toți userii.
+  // Verificat înainte de trimitere, altfel torrentul rămâne în qBittorrent
+  // fără rând în bibliotecă.
+  const sourceUrl = input.sourceUrl?.trim() || null;
+  if (sourceUrl && !/^https?:\/\//i.test(sourceUrl)) {
+    return { status: "error", error: "Link-ul trebuie să înceapă cu http:// sau https://" };
+  }
+
   const media = await autoResolveManualMedia(imdbId, torrentName, isMovie);
   if (!media) return { status: "error", error: `Nu am putut citi datele TMDB pentru ${imdbId}` };
   if (!isMovie) {
@@ -115,11 +123,6 @@ export async function addTorrentFileCore(
   if (!sent.ok) return { status: "error", error: sent.error };
   if (sent.duplicate) return { status: "error", error: "Torrentul există deja în qBittorrent" };
 
-  // Doar http(s): link-ul ajunge în butonul din fișă, văzut de toți userii.
-  const sourceUrl = input.sourceUrl?.trim() || null;
-  if (sourceUrl && !/^https?:\/\//i.test(sourceUrl)) {
-    return { status: "error", error: "Link-ul trebuie să înceapă cu http:// sau https://" };
-  }
   // Un link Filelist poartă id-ul torrentului — rândul se leagă de el ca la
   // descărcările din aplicație.
   const filelistId =
