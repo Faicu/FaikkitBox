@@ -4,6 +4,8 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 
+import { hashPassword } from "./auth/password";
+
 function dbPath(): string {
   return process.env.FAIKKITBOX_DB_PATH ?? "/opt/faikkitbox/data/faikkitbox.db";
 }
@@ -396,8 +398,39 @@ export function getDb(): DatabaseSync {
 
   // Curățări one-time, versionate cu PRAGMA user_version
   runCleanups(db);
+  ensureFirstAdmin(db);
 
   return db;
+}
+
+// Primul admin al unei instalări noi, din ADMIN_USER/ADMIN_PASS. Doar cât timp
+// tabela `users` e goală: pe o bază cu conturi, variabilele din .env sunt
+// ignorate (nu pot adăuga un admin și nu resetează nicio parolă). Parola din
+// .env.example și cele sub 8 caractere sunt refuzate.
+export function ensureFirstAdmin(database: DatabaseSync): void {
+  if (database.prepare("SELECT 1 FROM users LIMIT 1").get()) return;
+
+  const username = process.env.ADMIN_USER?.trim();
+  const password = process.env.ADMIN_PASS;
+  if (!username || !password) return;
+  if (
+    username.includes("@") ||
+    password.length < 8 ||
+    password === "schimba-asta-cu-o-parola-puternica"
+  ) {
+    console.warn(
+      "[db] Primul admin nu a fost creat: ADMIN_USER fără „@”, ADMIN_PASS de minim 8 caractere și diferită de cea din .env.example.",
+    );
+    return;
+  }
+
+  database
+    .prepare(
+      `INSERT INTO users (username, password_hash, role, status)
+       SELECT ?, ?, 'admin', 'approved' WHERE NOT EXISTS (SELECT 1 FROM users)`,
+    )
+    .run(username, hashPassword(password));
+  console.log(`[db] Primul cont de admin creat: ${username}`);
 }
 
 function runCleanups(database: DatabaseSync): void {

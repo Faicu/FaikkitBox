@@ -77,7 +77,7 @@ Două roluri, o singură tabelă `users`:
 | **Admin**         | Creat de un alt admin, din Utilizatori (`addAdminUser`).           |
 | **User obișnuit** | Înregistrare publică (`/register`) + aprobare manuală de un admin. |
 
-Primul admin al unei instalări noi vine din `ADMIN_USER`/`ADMIN_PASS` din `.env`, o singură dată, la prima pornire (migrarea v7); după aceea conturile se gestionează doar din UI.
+Primul admin al unei instalări noi vine din `ADMIN_USER`/`ADMIN_PASS` din `.env`, o singură dată, cât timp baza nu are niciun cont (parola: minim 8 caractere, nu cea din `.env.example`); după aceea conturile se gestionează doar din UI.
 
 **Ce nu poate un user obișnuit** — toate verificate pe server, nu doar ascunse în UI:
 

@@ -63,7 +63,11 @@ function stateBadge(state: string) {
 }
 
 function QbitPage() {
-  const { data, isLoading } = useQuery(qbitQuery);
+  const { data, isLoading: isPending, errorUpdateCount } = useQuery(qbitQuery);
+  // Fără date, fiecare reîncercare readuce query-ul în „se încarcă” — după
+  // primul eșec arătăm eroarea, nu scheletul la nesfârșit.
+  const loadFailed = !data && errorUpdateCount > 0;
+  const isLoading = isPending && !loadFailed;
   const status = isLoading ? "loading" : (data?.status ?? "error");
   const { recovering, startRecovery } = useServiceRecovery(data?.status);
   const queryClient = useQueryClient();
@@ -106,9 +110,7 @@ function QbitPage() {
     <PageShell
       title="qBittorrent"
       subtitle={
-        data?.status === "ok"
-          ? `v${data.version} · ${data.counts.total} torrente`
-          : "Client torrent"
+        data?.status === "ok" ? `${data.version} · ${data.counts.total} torrente` : "Client torrent"
       }
       right={<ServiceHeaderActions service="qbit" status={status} onRestart={startRecovery} />}
     >
@@ -131,7 +133,7 @@ function QbitPage() {
         </div>
       )}
 
-      {data?.status === "error" &&
+      {(data?.status === "error" || loadFailed) &&
         (recovering ? (
           <div className="rounded-2xl border border-sky-500/30 bg-sky-500/10 p-3 text-sm text-sky-300">
             qBittorrent se repornește și va reveni online în câteva momente.
@@ -139,7 +141,7 @@ function QbitPage() {
         ) : (
           <ErrorCard
             title="qBittorrent indisponibil"
-            message={data.error ?? "Eroare necunoscută"}
+            message={data?.error ?? "qBittorrent nu răspunde."}
           />
         ))}
 
