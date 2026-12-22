@@ -4,7 +4,7 @@
 
 import { stripSlash } from "./services/shared";
 
-const DEFAULT_QBIT_URL = "http://192.168.1.192:25556";
+const DEFAULT_QBIT_URL = "http://127.0.0.1:8080";
 
 export interface QbitCreds {
   url: string;

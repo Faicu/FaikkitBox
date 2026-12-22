@@ -5,7 +5,8 @@
 // lung, iar jurnalul se pierdea. O singură acțiune odată, pe toate serviciile
 // (un `apt-get upgrade` poate atinge docker).
 //
-// Comenzile trebuie să existe identic în deploy/hardening/faikkitbox.sudoers.
+// Comenzile trebuie să existe identic în /etc/sudoers.d/faikkitbox
+// (model: deploy/hardening/faikkitbox.sudoers.example).
 // Server-only (node:child_process).
 // ---------------------------------------------------------------------------
 

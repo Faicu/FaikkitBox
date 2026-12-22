@@ -300,7 +300,7 @@ Nu intră în captare: avertismentele proprii Node (`ExperimentalWarning`), cere
 
 ### Privilegiile procesului
 
-Serviciul rulează sub contul de sistem **`faikkitbox`** (grup `media`), nu ca root. Drepturile de sistem vin dintr-o listă sudoers cu comenzi fixe — exact cele din `src/lib/system/service-jobs.ts` și `network-link.ts`. O comandă nouă trebuie adăugată și în `deploy/hardening/faikkitbox.sudoers`, altfel eșuează cu „not allowed”.
+Serviciul rulează sub contul de sistem **`faikkitbox`** (grup `media`), nu ca root. Drepturile de sistem vin dintr-o listă sudoers cu comenzi fixe — exact cele din `src/lib/system/service-jobs.ts` și `network-link.ts`. O comandă nouă trebuie adăugată în `/etc/sudoers.d/faikkitbox` pe server și în modelul `deploy/hardening/faikkitbox.sudoers.example`, altfel eșuează cu „not allowed”.
 
 Scrierea în bibliotecă merge prin grupul `media`: `/media/ssd2tb` e `setgid` + scriibil de grup, iar qBittorrent pornește cu `Group=media` și `UMask=0002`.
 

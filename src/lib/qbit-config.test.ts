@@ -8,7 +8,7 @@ describe("configurația qBittorrent", () => {
     vi.stubEnv("QBIT_URL", undefined);
     vi.stubEnv("QBIT_USERNAME", "u");
     vi.stubEnv("QBIT_PASSWORD", "p");
-    expect(qbitEnv().url).toBe("http://192.168.1.192:25556");
+    expect(qbitEnv().url).toBe("http://127.0.0.1:8080");
     expect(qbitConfiguredCreds()).toBeNull();
   });
 

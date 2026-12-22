@@ -16,7 +16,7 @@ import { promisify } from "node:util";
 const execFileAsync = promisify(execFile);
 
 export interface NetworkLinkInfo {
-  /** Interfața pe care iese traficul (ruta implicită), ex. "enp2s0". */
+  /** Interfața pe care iese traficul (ruta implicită), ex. "eth0". */
   iface: string | null;
   /** Viteza negociată acum, în Mb/s. null dacă interfaţa e jos sau necunoscută. */
   speedMbps: number | null;
