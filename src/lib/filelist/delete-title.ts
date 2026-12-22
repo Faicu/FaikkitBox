@@ -1,5 +1,6 @@
 import { getDb } from "../db";
-import { qbitLogin, qbitTorrentRootPath } from "../qbit-client";
+import { qbitLogin, qbitPostForm, qbitTorrentRootPath } from "../qbit-client";
+import { qbitEnv } from "../qbit-config";
 import {
   refreshPlexLibraryAndEmptyTrash,
   refreshPlexLibrariesAndEmptyTrash,
@@ -24,21 +25,21 @@ export async function deleteTorrentNow(row: {
   let qbitDeleted = false;
   let rootPath: string | null = null;
   try {
-    const qbitUrl = (process.env.QBIT_URL ?? "http://192.168.1.192:25556").replace(/\/$/, "");
-    const user = process.env.QBIT_USERNAME ?? "";
-    const pass = process.env.QBIT_PASSWORD ?? "";
-    const cookie = await qbitLogin(qbitUrl, user, pass);
+    const env = qbitEnv();
+    const qbitUrl = env.url;
+    const user = env.user ?? "";
+    const pass = env.pass ?? "";
+    // Login proaspăt, nu cookie-ul din cache.
+    await qbitLogin(qbitUrl, user, pass);
 
     // Calea reală, înainte de ștergere — numele din DB poate diferi de folderul
     // de pe disc. Rădăcina, nu content_path: altfel un fișier unic își lasă
     // folderul gol.
     rootPath = await qbitTorrentRootPath(qbitUrl, row.torrent_hash, user, pass);
 
-    const form = new URLSearchParams({ hashes: row.torrent_hash, deleteFiles: "true" });
-    const res = await fetch(`${qbitUrl}/api/v2/torrents/delete`, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded", Cookie: cookie },
-      body: form.toString(),
+    const res = await qbitPostForm(qbitUrl, "/api/v2/torrents/delete", user, pass, {
+      hashes: row.torrent_hash,
+      deleteFiles: "true",
     });
     qbitDeleted = res.ok;
   } catch (e) {

@@ -16,13 +16,12 @@ interface QbitProgressInfo {
 export async function fetchQbitProgress(hashes: string[]): Promise<Map<string, QbitProgressInfo>> {
   const result = new Map<string, QbitProgressInfo>();
   if (hashes.length === 0) return result;
-  const base = process.env.QBIT_URL;
-  const user = process.env.QBIT_USERNAME;
-  const pass = process.env.QBIT_PASSWORD;
-  if (!base || !user || !pass) return result;
+  const { qbitConfiguredCreds } = await import("../qbit-config");
+  const creds = qbitConfiguredCreds();
+  if (!creds) return result;
+  const { url, user, pass } = creds;
   try {
     const { qbitGet } = await import("../qbit-client");
-    const url = base.replace(/\/$/, "");
     const res = await qbitGet(url, `/api/v2/torrents/info?hashes=${hashes.join("|")}`, user, pass);
     if (!res.ok) return result;
     const list = (await res.json()) as Array<{

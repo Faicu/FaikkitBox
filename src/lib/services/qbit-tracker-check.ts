@@ -11,7 +11,8 @@
 import { getDb } from "../db";
 import { torrentDisplay } from "../media/torrent-display";
 import { qbitGet, qbitPostForm, resetQbitCookie } from "../qbit-client";
-import { errMsg, stripSlash } from "./shared";
+import { qbitConfiguredCreds, type QbitCreds } from "../qbit-config";
+import { errMsg } from "./shared";
 
 export type TrackerVerdict = "ok" | "removed" | "down" | "unknown";
 
@@ -43,12 +44,6 @@ export interface TrackerCheckStatus {
   counts: { ok: number; removed: number; down: number; unknown: number } | null;
   // Doar torrentele cu probleme.
   items: TrackerCheckItem[];
-}
-
-interface QbitCreds {
-  url: string;
-  user: string;
-  pass: string;
 }
 
 const CONCURRENCY = 6;
@@ -89,11 +84,9 @@ function isPending(trackers: TrackerLine[]): boolean {
 }
 
 function creds(): QbitCreds {
-  const base = process.env.QBIT_URL;
-  const user = process.env.QBIT_USERNAME;
-  const pass = process.env.QBIT_PASSWORD;
-  if (!base || !user || !pass) throw new Error("qBittorrent nu e configurat");
-  return { url: stripSlash(base), user, pass };
+  const c = qbitConfiguredCreds();
+  if (!c) throw new Error("qBittorrent nu e configurat");
+  return c;
 }
 
 function ensureRow(): void {

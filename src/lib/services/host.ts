@@ -214,15 +214,14 @@ async function collectProcesses(memTotal: number): Promise<ProcessSummary> {
 
 // Vitezele globale qBittorrent (WebUI); null dacă nu răspunde.
 async function readQbitSpeeds(): Promise<{ dl: number; up: number } | null> {
-  const base = process.env.QBIT_URL;
-  const user = process.env.QBIT_USERNAME;
-  const pass = process.env.QBIT_PASSWORD;
-  if (!base || !user || !pass) return null;
+  const { qbitConfiguredCreds } = await import("../qbit-config");
+  const creds = qbitConfiguredCreds();
+  if (!creds) return null;
   try {
     const { qbitGet } = await import("../qbit-client");
     // Un qBittorrent blocat nu are voie să țină pe loc toată pagina.
     const res = await Promise.race([
-      qbitGet(base.replace(/\/$/, ""), "/api/v2/transfer/info", user, pass),
+      qbitGet(creds.url, "/api/v2/transfer/info", creds.user, creds.pass),
       new Promise<null>((r) => setTimeout(() => r(null), 1500)),
     ]);
     if (!res?.ok) return null;

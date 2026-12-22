@@ -703,9 +703,8 @@ export async function resolveMediaPlexLinkByTorrentHash(torrentHash: string): Pr
 
 // Calea de pe disk a unui torrent, din qBittorrent.
 async function contentPathForTorrent(torrentHash: string): Promise<string | null> {
-  const url = (process.env.QBIT_URL ?? "http://192.168.1.192:25556").replace(/\/$/, "");
-  const user = process.env.QBIT_USERNAME;
-  const pass = process.env.QBIT_PASSWORD;
+  const { qbitEnv } = await import("../qbit-config");
+  const { url, user, pass } = qbitEnv();
   if (!user || !pass) return null;
   const { qbitContentPath } = await import("../qbit-client");
   return qbitContentPath(url, torrentHash, user, pass);

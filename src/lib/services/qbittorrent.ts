@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
-import { cachedAsync, errMsg, stripSlash, type ServiceStatus } from "./shared";
+import { cachedAsync, errMsg, type ServiceStatus } from "./shared";
 import { qbitGet, qbitPostForm, resetQbitCookie } from "../qbit-client";
+import { qbitConfiguredCreds } from "../qbit-config";
 
 export interface QbitTorrent {
   hash: string;
@@ -46,11 +47,9 @@ export const qbitAction = createServerFn({ method: "POST" })
     const { requireAdmin } = await import("../auth/admin.server");
     // Fără try: sesiunea expirată ajunge la client ca eroare (redirect la login).
     await requireAdmin();
-    const base = process.env.QBIT_URL;
-    const user = process.env.QBIT_USERNAME;
-    const pass = process.env.QBIT_PASSWORD;
-    if (!base || !user || !pass) return { ok: false, error: "qBittorrent not configured" };
-    const url = stripSlash(base);
+    const creds = qbitConfiguredCreds();
+    if (!creds) return { ok: false, error: "qBittorrent not configured" };
+    const { url, user, pass } = creds;
     const hashesStr = data.hashes === "all" ? "all" : data.hashes.join("|");
     try {
       if (data.action === "delete") {
@@ -126,10 +125,8 @@ export const getQbit = createServerFn({ method: "GET" }).handler(async (): Promi
 });
 
 async function collectQbitData(): Promise<QbitData> {
-  const base = process.env.QBIT_URL;
-  const user = process.env.QBIT_USERNAME;
-  const pass = process.env.QBIT_PASSWORD;
-  if (!base || !user || !pass) {
+  const creds = qbitConfiguredCreds();
+  if (!creds) {
     return {
       status: "error",
       error: "QBIT_URL / QBIT_USERNAME / QBIT_PASSWORD not configured",
@@ -147,7 +144,7 @@ async function collectQbitData(): Promise<QbitData> {
       sessionUp: 0,
     };
   }
-  const url = stripSlash(base);
+  const { url, user, pass } = creds;
   try {
     const [versionRes, xferRes, torrentsRes] = await Promise.all([
       qbitGet(url, "/api/v2/app/version", user, pass),

@@ -79,6 +79,26 @@ export function qbitPostForm(
   );
 }
 
+// POST multipart (fișiere .torrent), cu reîncercare la 401/403. Limita de timp
+// se aplică fiecărei încercări.
+export function qbitPostMultipart(
+  url: string,
+  path: string,
+  user: string,
+  pass: string,
+  form: FormData,
+  timeoutMs: number,
+): Promise<Response> {
+  return qbitFetchWithRetry(url, user, pass, (cookie) =>
+    fetch(`${url}${path}`, {
+      method: "POST",
+      headers: { Cookie: cookie, Referer: url, Origin: url },
+      body: form,
+      signal: AbortSignal.timeout(timeoutMs),
+    }),
+  );
+}
+
 // Calea reală a conținutului unui torrent (fișierul unic sau folderul) — sursa
 // unică pentru „unde e fișierul nostru”: `torrent_name` de pe Filelist diferă
 // des de ce a scris qBittorrent pe disc. Ștergerea și legarea la Plex depind

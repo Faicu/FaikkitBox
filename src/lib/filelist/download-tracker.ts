@@ -32,9 +32,8 @@ export function finalizingHashes(): Set<string> {
 
 // `nextAt` null = ritmul obișnuit (10s); altfel ora următoarei rulări.
 export async function trackDownloads(): Promise<{ summary: string | null; nextAt: number | null }> {
-  const qbitUrl = (process.env.QBIT_URL ?? "http://192.168.1.192:25556").replace(/\/$/, "");
-  const qbitUser = process.env.QBIT_USERNAME;
-  const qbitPass = process.env.QBIT_PASSWORD;
+  const { qbitEnv } = await import("../qbit-config");
+  const { url: qbitUrl, user: qbitUser, pass: qbitPass } = qbitEnv();
   if (!qbitUser || !qbitPass) return { summary: null, nextAt: Date.now() + IDLE_CHECK_MS };
 
   const media = await import("../media/media");

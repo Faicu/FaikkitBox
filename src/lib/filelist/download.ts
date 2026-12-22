@@ -3,7 +3,8 @@ import type { FilelistDownloadResult } from "./types";
 import { CATEGORY_NAMES, parseCategoryId, isMovieCategory, isSeriesCategory } from "./categories";
 import { downloadTorrentFile } from "./filelist-client";
 import { parseSeasonEpisodeFromName } from "../media/torrent-name-parse";
-import { qbitLogin, qbitEnsureCookie, resetQbitCookie } from "../qbit-client";
+import { qbitLogin, qbitEnsureCookie, qbitPostMultipart, resetQbitCookie } from "../qbit-client";
+import { qbitEnv } from "../qbit-config";
 import { CORRECTED_OUTCOMES } from "./subtitle-outcomes";
 import type { SubtitleRunItem, DeleteSubtitleResult } from "./subtitles";
 import { refreshPlexLibrary } from "../plex-refresh";
@@ -329,9 +330,7 @@ export async function sendTorrentToQbit(
   torrentName: string,
   isMovie: boolean,
 ): Promise<{ ok: true; savePath: string; duplicate: boolean } | { ok: false; error: string }> {
-  const qbitBase = process.env.QBIT_URL ?? "http://192.168.1.192:25556";
-  const qbitUser = process.env.QBIT_USERNAME;
-  const qbitPass = process.env.QBIT_PASSWORD;
+  const { url, user: qbitUser, pass: qbitPass } = qbitEnv();
   if (!qbitUser || !qbitPass) {
     return { ok: false, error: "QBIT_USERNAME / QBIT_PASSWORD nu sunt configurate" };
   }
@@ -339,13 +338,11 @@ export async function sendTorrentToQbit(
     ? (process.env.MEDIA_MOVIES_PATH ?? "/media/ssd2tb/Filme")
     : (process.env.MEDIA_SERIES_PATH ?? "/media/ssd2tb/Seriale");
 
-  const url = qbitBase.replace(/\/$/, "");
-  let cookie: string;
   try {
-    cookie = await qbitEnsureCookie(url, qbitUser, qbitPass);
+    await qbitEnsureCookie(url, qbitUser, qbitPass);
   } catch {
     resetQbitCookie();
-    cookie = await qbitLogin(url, qbitUser, qbitPass);
+    await qbitLogin(url, qbitUser, qbitPass);
   }
 
   const safeName = torrentName.replace(/[^a-z0-9_\-. ]/gi, "_").slice(0, 80);
@@ -358,25 +355,15 @@ export async function sendTorrentToQbit(
   form.append("savepath", savePath);
   form.append("category", isMovie ? "filme" : "seriale");
 
-  let uploadRes = await fetch(`${url}/api/v2/torrents/add`, {
-    method: "POST",
-    headers: { Cookie: cookie, Referer: url, Origin: url },
-    body: form,
-    signal: AbortSignal.timeout(30_000),
-  });
-
-  // Un SID expirat primește tot 403 (nu 401) — reîncercăm o dată cu login
-  // proaspăt. Alte erori nu se rezolvă prin relogin.
-  if (uploadRes.status === 401 || uploadRes.status === 403) {
-    resetQbitCookie();
-    cookie = await qbitLogin(url, qbitUser, qbitPass);
-    uploadRes = await fetch(`${url}/api/v2/torrents/add`, {
-      method: "POST",
-      headers: { Cookie: cookie, Referer: url, Origin: url },
-      body: form,
-      signal: AbortSignal.timeout(30_000),
-    });
-  }
+  // Un SID expirat primește 403 — clientul reîncearcă o dată cu login proaspăt.
+  const uploadRes = await qbitPostMultipart(
+    url,
+    "/api/v2/torrents/add",
+    qbitUser,
+    qbitPass,
+    form,
+    30_000,
+  );
 
   if (!uploadRes.ok) {
     const txt = await uploadRes.text().catch(() => "");
@@ -588,13 +575,10 @@ export async function checkSubtitleForTorrent(
     via?: "retry";
   },
 ): Promise<CorrectSubtitleResult> {
-  const qbitBase = process.env.QBIT_URL ?? "http://192.168.1.192:25556";
-  const qbitUser = process.env.QBIT_USERNAME;
-  const qbitPass = process.env.QBIT_PASSWORD;
+  const { url, user: qbitUser, pass: qbitPass } = qbitEnv();
   if (!qbitUser || !qbitPass) {
     return { status: "error", error: "QBIT_USERNAME / QBIT_PASSWORD nu sunt configurate" };
   }
-  const url = qbitBase.replace(/\/$/, "");
 
   const { ensureRomanianSubtitle, logSubtitleRun } = await import("./subtitles");
   const plexType = row.isMovie ? "movie" : "show";
@@ -655,9 +639,7 @@ export async function deleteSubtitleForMediaCore(
       };
     }
 
-    const qbitBase = process.env.QBIT_URL ?? "http://192.168.1.192:25556";
-    const qbitUser = process.env.QBIT_USERNAME;
-    const qbitPass = process.env.QBIT_PASSWORD;
+    const { url, user: qbitUser, pass: qbitPass } = qbitEnv();
     if (!qbitUser || !qbitPass) {
       return {
         status: "error",
@@ -665,7 +647,6 @@ export async function deleteSubtitleForMediaCore(
         error: "QBIT_USERNAME / QBIT_PASSWORD nu sunt configurate",
       };
     }
-    const url = qbitBase.replace(/\/$/, "");
 
     const { deleteRomanianSubtitle } = await import("./subtitles");
     const result = await deleteRomanianSubtitle({

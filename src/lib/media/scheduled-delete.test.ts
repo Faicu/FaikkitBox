@@ -13,6 +13,7 @@ process.env.FAIKKITBOX_DB_PATH = dbFile;
 vi.mock("../qbit-client", () => ({
   qbitLogin: vi.fn().mockResolvedValue("SID=x"),
   qbitTorrentRootPath: vi.fn().mockResolvedValue(null),
+  qbitPostForm: vi.fn().mockResolvedValue({ ok: true }),
 }));
 vi.mock("../plex-refresh", () => ({
   refreshPlexLibraryAndEmptyTrash: vi.fn(),
