@@ -113,9 +113,8 @@ export const updateUserPhone = createServerFn({ method: "POST" })
     const session = await requireAdmin();
     const phone = data.phone.trim();
     if (!phone) return { ok: false, error: "Numărul de telefon nu poate fi gol." };
-    if (phone.length > 30 || !/^[+\d][\d\s().-]*$/.test(phone)) {
-      return { ok: false, error: "Număr de telefon invalid." };
-    }
+    const { isValidPhone, PHONE_FORMAT_ERROR } = await import("./phone");
+    if (!isValidPhone(phone)) return { ok: false, error: PHONE_FORMAT_ERROR };
 
     const { getDb } = await import("../db");
     const db = getDb();

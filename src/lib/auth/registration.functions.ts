@@ -30,6 +30,10 @@ export const registerUser = createServerFn({ method: "POST" })
     if (!username || !email || !phone) {
       return { ok: false, error: "Toate câmpurile sunt obligatorii." };
     }
+    const { isValidPhone, PHONE_FORMAT_ERROR } = await import("./phone");
+    if (!isValidPhone(phone)) {
+      return { ok: false, error: PHONE_FORMAT_ERROR };
+    }
     if (data.password.length < 8) {
       return { ok: false, error: "Parola trebuie să aibă minim 8 caractere." };
     }
