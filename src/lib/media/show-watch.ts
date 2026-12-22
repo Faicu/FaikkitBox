@@ -21,6 +21,13 @@ import {
 } from "./fallback-quality";
 import { compareTorrents, isExcludedTorrent } from "./torrent-rank";
 import { seasonEpisodeLabel } from "./title-label";
+import {
+  coveredByRow,
+  episodesOf,
+  parseSeasonEpisodeFromName,
+  seasonsOf,
+  type ParsedSeasonEpisode,
+} from "./torrent-name-parse";
 import { advancedWatchFrom, type EpisodeKey } from "./watch-position";
 import { getDb } from "../db";
 import {
@@ -47,6 +54,13 @@ function formatEpisodeKey(k: EpisodeKey): string {
 function parseEpisodeKey(s: string | null): EpisodeKey | null {
   const m = s?.match(/^S(\d+)E(\d+)$/i);
   return m ? { season: Number(m[1]), episode: Number(m[2]) } : null;
+}
+
+// Eticheta din rezultat: „S02E04”, „S01E01-E02”, „Sezonul 6”, „Sezoanele 1-3”.
+function rangeLabel(p: ParsedSeasonEpisode): string {
+  if (p.seasonEnd != null) return `Sezoanele ${p.season}-${p.seasonEnd}`;
+  const label = seasonEpisodeLabel(p.season, p.episode)!;
+  return p.episodeEnd != null ? `${label}-E${String(p.episodeEnd).padStart(2, "0")}` : label;
 }
 
 // Ordonare sezon-apoi-episod, folosită și la comparația cu auto_download_from.
@@ -294,13 +308,19 @@ async function checkShowInner(showId: number): Promise<ShowWatchOutcome> {
     return result;
   }
 
+  // coveredByRow: un fișier cu mai multe episoade are un singur rând.
   const owned = db
-    .prepare("SELECT season, episode FROM media WHERE parent_id = ?")
-    .all(row.id) as unknown as Array<{ season: number | null; episode: number | null }>;
+    .prepare("SELECT season, episode, torrent_name FROM media WHERE parent_id = ?")
+    .all(row.id) as unknown as Array<{
+    season: number | null;
+    episode: number | null;
+    torrent_name: string | null;
+  }>;
   const ownedKeys = new Set(
     owned
-      .filter((e) => e.season != null && e.episode != null)
-      .map((e) => formatEpisodeKey({ season: e.season!, episode: e.episode! })),
+      .flatMap((e) => coveredByRow({ ...e, torrentName: e.torrent_name }))
+      .filter((e) => e.episode != null)
+      .map((e) => formatEpisodeKey({ season: e.season, episode: e.episode! })),
   );
 
   // Un pachet de sezon neterminat e un singur rând cu episode NULL; episoadele
@@ -310,12 +330,16 @@ async function checkShowInner(showId: number): Promise<ShowWatchOutcome> {
     (
       db
         .prepare(
-          `SELECT DISTINCT season FROM media
+          `SELECT season, torrent_name FROM media
              WHERE parent_id = ? AND is_season_pack = 1
                AND plex_rating_key IS NULL AND season IS NOT NULL`,
         )
-        .all(row.id) as unknown as Array<{ season: number }>
-    ).map((r) => r.season),
+        .all(row.id) as unknown as Array<{ season: number; torrent_name: string | null }>
+    )
+      .flatMap((r) =>
+        coveredByRow({ season: r.season, episode: null, torrentName: r.torrent_name }),
+      )
+      .map((r) => r.season),
   );
 
   const from = parseEpisodeKey(row.auto_download_from);
@@ -355,7 +379,6 @@ async function checkShowInner(showId: number): Promise<ShowWatchOutcome> {
   }
 
   const { detectTorrentQuality } = await import("./torrent-quality");
-  const { parseSeasonEpisodeFromName } = await import("./torrent-name-parse");
   const wantedQuality = row.auto_download_quality || "1080p";
 
   // Torrentele deja aduse — țin rularea idempotentă cât un pachet pornit încă
@@ -368,7 +391,16 @@ async function checkShowInner(showId: number): Promise<ShowWatchOutcome> {
     ).map((r) => r.torrent_name),
   );
 
-  const missingKeys = new Set(missing.map(formatEpisodeKey));
+  // Episoadele lipsă aduse de un torrent (pachetul = tot ce lipsește din
+  // sezoanele lui).
+  const coversOf = (p: ParsedSeasonEpisode): EpisodeKey[] => {
+    const seasons = seasonsOf(p);
+    const episodes = episodesOf(p);
+    return missing.filter(
+      (k) => seasons.includes(k.season) && (p.episode == null || episodes.includes(k.episode)),
+    );
+  };
+
   const relevant = search.torrents
     .filter((t) => t.matchedByImdb)
     .filter((t) => !alreadyFetched.has(t.name))
@@ -379,21 +411,12 @@ async function checkShowInner(showId: number): Promise<ShowWatchOutcome> {
       quality: detectTorrentQuality(t.name),
     }))
     .filter((c) => c.parsed != null)
-    .filter((c) => {
-      const p = c.parsed!;
-      if (p.episode != null) return missingKeys.has(formatEpisodeKey({ ...p, episode: p.episode }));
-      // Pachet de sezon: luat dacă acoperă măcar un episod lipsă, chiar dacă
-      // aduce și episoade deținute (alegerea ta).
-      return missing.some((k) => k.season === p.season);
-    });
+    // Luat dacă acoperă măcar un episod lipsă, chiar dacă aduce și episoade
+    // deținute (alegerea ta).
+    .filter((c) => coversOf(c.parsed!).length > 0);
 
-  // Episoadele lipsă aduse de un torrent (pachetul = tot ce lipsește din sezon).
-  const coversOf = (p: { season: number; episode: number | null }): EpisodeKey[] =>
-    p.episode != null
-      ? [{ season: p.season, episode: p.episode }]
-      : missing.filter((k) => k.season === p.season);
   // Ținta din notițele rezervei: episodul, sau pachetul sezonului.
-  const targetOf = (p: { season: number; episode: number | null }) =>
+  const targetOf = (p: ParsedSeasonEpisode) =>
     p.episode != null
       ? formatEpisodeKey({ season: p.season, episode: p.episode })
       : `S${String(p.season).padStart(2, "0")} pachet`;
@@ -434,7 +457,8 @@ async function checkShowInner(showId: number): Promise<ShowWatchOutcome> {
       const bPack = b.parsed!.episode == null ? 1 : 0;
       const aFallback = a.quality === wantedQuality ? 0 : 1;
       const bFallback = b.quality === wantedQuality ? 0 : 1;
-      return aPack - bPack || aFallback - bFallback || byRank(a.torrent, b.torrent);
+      const size = seasonsOf(a.parsed!).length - seasonsOf(b.parsed!).length;
+      return aPack - bPack || aFallback - bFallback || size || byRank(a.torrent, b.torrent);
     });
 
   if (candidates.length === 0) {
@@ -499,7 +523,7 @@ async function checkShowInner(showId: number): Promise<ShowWatchOutcome> {
     }
     for (const k of coversNow) covered.add(k);
     downloadedNow.push(...coversNowKeys);
-    const label = seasonEpisodeLabel(p.season, p.episode)!;
+    const label = rangeLabel(p);
     result.downloaded.push(
       c.quality === wantedQuality ? label : `${label} (${c.quality}, rezervă)`,
     );

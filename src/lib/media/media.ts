@@ -11,6 +11,7 @@ import type {
   SubtitleRejectionReport,
   SubtitleSource,
 } from "../filelist/subtitle-outcomes";
+import { coveredByRow } from "./torrent-name-parse";
 import type { PlexItemLink } from "../services/plex-library";
 import type { PlexMetadataItem } from "../services/plex-shared";
 
@@ -227,12 +228,16 @@ export async function getDownloadingMediaForTmdbIdCore(
     is_season_pack: number;
     torrent_name: string | null;
   }>;
-  return rows.map((r) => ({
-    season: r.season,
-    episode: r.episode,
-    isSeasonPack: !!r.is_season_pack,
-    torrentName: r.torrent_name,
-  }));
+  // Câte o intrare pentru fiecare sezon/episod din numele torrentului.
+  return rows.flatMap((r) => {
+    const covered = coveredByRow({ ...r, torrentName: r.torrent_name });
+    return (covered.length ? covered : [r]).map((c) => ({
+      season: c.season,
+      episode: c.episode,
+      isSeasonPack: !!r.is_season_pack,
+      torrentName: r.torrent_name,
+    }));
+  });
 }
 
 // Rândul existent pentru EXACT același torrent (hash + sezon/episod) — două
@@ -849,13 +854,28 @@ export async function resolveSeasonPackPlexLinks(torrentHash: string): Promise<b
   if (!row || row.season == null) return false;
 
   const { findPlexSeasonLinks } = await import("../services/plex-library");
-  const links = await findPlexSeasonLinks({ tmdbId: row.tmdb_id, titles: [row.title] }, row.season);
-  if (!links || links.size === 0) return false;
-
-  const expected = await airedEpisodeCountForSeason(row.tmdb_id, row.season);
   const completedMs = row.completed_at ? sqliteUtcMs(row.completed_at) : null;
   const graceExpired = completedMs == null || Date.now() - completedMs > SEASON_PACK_INDEX_GRACE_MS;
-  const isComplete = expected == null || links.size >= expected || graceExpired;
+
+  // Un pachet poate acoperi mai multe sezoane („S01-S03”); complet înseamnă
+  // fiecare sezon complet.
+  const found: Array<{ season: number; episodeNum: number; link: PlexItemLink }> = [];
+  const missingSeasons: string[] = [];
+  for (const { season } of coveredByRow({
+    season: row.season,
+    episode: null,
+    torrentName: row.torrent_name,
+  })) {
+    const links = await findPlexSeasonLinks({ tmdbId: row.tmdb_id, titles: [row.title] }, season);
+    const size = links?.size ?? 0;
+    for (const [episodeNum, link] of links ?? []) found.push({ season, episodeNum, link });
+    const expected = size === 0 ? null : await airedEpisodeCountForSeason(row.tmdb_id, season);
+    if (size === 0 || (expected != null && size < expected)) {
+      missingSeasons.push(`S${season}: ${size}/${expected ?? "?"}`);
+    }
+  }
+  if (found.length === 0) return false;
+  const isComplete = missingSeasons.length === 0 || graceExpired;
 
   const insert = db.prepare(
     `INSERT INTO media (
@@ -883,14 +903,14 @@ export async function resolveSeasonPackPlexLinks(torrentHash: string): Promise<b
   const findByRatingKey = db.prepare(`SELECT id FROM media WHERE plex_rating_key = ?`);
 
   let inserted = 0;
-  for (const [episodeNum, link] of links) {
-    const existing = (findExisting.get(row.parent_id, row.season, episodeNum, row.id) ??
+  for (const { season, episodeNum, link } of found) {
+    const existing = (findExisting.get(row.parent_id, season, episodeNum, row.id) ??
       findByRatingKey.get(link.ratingKey)) as { id: number } | undefined;
     if (existing) {
       updateExisting.run(link.ratingKey, link.quality, link.durationMs, link.addedAt, existing.id);
       continue;
     }
-    const sub = episodeSubtitleState(row, row.season, episodeNum);
+    const sub = episodeSubtitleState(row, season, episodeNum);
     insert.run(
       row.media_type,
       row.parent_id,
@@ -900,7 +920,7 @@ export async function resolveSeasonPackPlexLinks(torrentHash: string): Promise<b
       row.original_title,
       row.literal_title,
       row.year,
-      row.season,
+      season,
       episodeNum,
       row.overview_ro,
       row.genres,
@@ -947,7 +967,7 @@ export async function resolveSeasonPackPlexLinks(torrentHash: string): Promise<b
     // Pachetul rămâne ca marcaj „încă se indexează”: urmărirea nu descarcă
     // individual episoadele care vin din el, iar reconcilierea îl reia.
     console.log(
-      `[media] Pachet sezon ${row.season} "${row.title}": ${links.size}/${expected} episoade indexate de Plex — reiau`,
+      `[media] Pachet "${row.title}": încă se indexează în Plex (${missingSeasons.join(", ")}) — reiau`,
     );
     return false;
   }

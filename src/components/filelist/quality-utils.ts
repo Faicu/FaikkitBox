@@ -1,3 +1,4 @@
+import { episodesOf, parseSeasonEpisodeFromName, seasonsOf } from "@/lib/media/torrent-name-parse";
 import type { FilelistTorrent } from "@/lib/filelist.functions";
 import { isHdrReleaseName } from "@/lib/media/torrent-quality";
 import type { QualitySet, SeasonGroup } from "./types";
@@ -34,41 +35,38 @@ export function groupTorrentsBySeasonEpisode(torrents: FilelistTorrent[]): Seaso
   const seasonMap = new Map<number, SeasonGroup>();
 
   for (const t of torrents) {
-    const seasonMatch = t.name.match(/S(\d{2})/i);
-    if (!seasonMatch) continue;
-    const seasonNum = parseInt(seasonMatch[1], 10);
-    if (seasonNum === 0) continue;
-
-    if (!seasonMap.has(seasonNum)) {
-      seasonMap.set(seasonNum, {
-        seasonNum,
-        byQuality: emptyQualitySet(),
-        episodes: new Map(),
-      });
-    }
-
-    const group = seasonMap.get(seasonNum)!;
-    const epMatch = t.name.match(/S\d{2}E(\d{2})/i);
+    const parsed = parseSeasonEpisodeFromName(t.name);
+    if (!parsed) continue;
     const q = detectQuality(t.name);
+    const addTo = (set: QualitySet) => {
+      if (q.is720p) set.t720.push(t);
+      if (q.is1080p) set.t1080.push(t);
+      if (q.is1080pHdr) set.t1080Hdr.push(t);
+      if (q.is4k) set.t4k.push(t);
+      if (q.is4kHdr) set.t4kHdr.push(t);
+    };
 
-    if (epMatch) {
-      const epNum = parseInt(epMatch[1], 10);
-      if (!group.episodes.has(epNum)) {
-        group.episodes.set(epNum, emptyQualitySet());
+    // Un pachet cu mai multe sezoane apare la fiecare; un fișier cu mai multe
+    // episoade, la fiecare episod.
+    for (const seasonNum of seasonsOf(parsed)) {
+      if (seasonNum === 0) continue;
+      let group = seasonMap.get(seasonNum);
+      if (!group) {
+        group = { seasonNum, byQuality: emptyQualitySet(), episodes: new Map() };
+        seasonMap.set(seasonNum, group);
       }
-      const ep = group.episodes.get(epNum)!;
-      if (q.is720p) ep.t720.push(t);
-      if (q.is1080p) ep.t1080.push(t);
-      if (q.is1080pHdr) ep.t1080Hdr.push(t);
-      if (q.is4k) ep.t4k.push(t);
-      if (q.is4kHdr) ep.t4kHdr.push(t);
-    } else {
-      const bq = group.byQuality;
-      if (q.is720p) bq.t720.push(t);
-      if (q.is1080p) bq.t1080.push(t);
-      if (q.is1080pHdr) bq.t1080Hdr.push(t);
-      if (q.is4k) bq.t4k.push(t);
-      if (q.is4kHdr) bq.t4kHdr.push(t);
+      if (parsed.episode == null) {
+        addTo(group.byQuality);
+        continue;
+      }
+      for (const epNum of episodesOf(parsed)) {
+        let ep = group.episodes.get(epNum);
+        if (!ep) {
+          ep = emptyQualitySet();
+          group.episodes.set(epNum, ep);
+        }
+        addTo(ep);
+      }
     }
   }
 

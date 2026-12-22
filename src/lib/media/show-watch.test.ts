@@ -170,6 +170,30 @@ describe("checkShow", () => {
     expect(filelist.mock.calls[0][0].useCache).toBeFalsy();
   });
 
+  it("un fișier cu două episoade le acoperă pe amândouă și nu e redescărcat", async () => {
+    tmdbSeason2(daysAgo(14), daysAgo(7), daysAgo(7));
+    onFilelist("MobLand.S02E02E03.1080p.AMZN.WEB-DL");
+
+    expect((await watch.checkShow(showId)).downloaded).toEqual(["S02E02-E03"]);
+
+    onFilelist("MobLand.S02E03.1080p.AMZN.WEB-DL");
+    const again = await watch.checkShow(showId);
+    expect(again.missing).toEqual([]);
+    expect(download).toHaveBeenCalledTimes(1);
+  });
+
+  it("un pachet cu mai multe sezoane în curs acoperă și sezonul curent", async () => {
+    tmdbSeason2(daysAgo(14), daysAgo(7));
+    db.prepare(
+      `INSERT INTO media (media_type, parent_id, title, season, is_season_pack, torrent_name)
+       VALUES ('episode', ?, 'Imperiul Mafiei', 1, 1, 'MobLand.S01-S02.1080p')`,
+    ).run(showId);
+    onFilelist("MobLand.S02E02.1080p.AMZN.WEB-DL");
+
+    expect((await watch.checkShow(showId)).missing).toEqual([]);
+    expect(download).not.toHaveBeenCalled();
+  });
+
   it("descarcă episodul de mâine, dacă e deja pe Filelist (MobLand S02E04, 8 oct.)", async () => {
     tmdbSeason2(daysAgo(7), inDays(1));
     onFilelist("MobLand.S02E02.Blank.Curtain.1080p.AMZN.WEB-DL");

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseSeasonEpisodeFromName } from "./torrent-name-parse";
+import { coveredByRow, parseSeasonEpisodeFromName } from "./torrent-name-parse";
 
 // De aici pornește forma rândului din `media`: `episode: null` îl face pachet
 // de sezon (desfăcut apoi de resolveSeasonPackPlexLinks), un număr îl face
@@ -38,22 +38,45 @@ describe("parseSeasonEpisodeFromName", () => {
     expect(parseSeasonEpisodeFromName("Show S03E10 1080p")).toEqual({ season: 3, episode: 10 });
   });
 
-  // Limite cunoscute ale parserului, lăsate intenționat așa (decizia userului,
-  // 24 sept. 2026): nu apar în practică — în istoric nu există niciun torrent
-  // cu mai multe episoade sau sezoane, iar urmărirea nu le alege. Testele
-  // rămân ca documentație. `it.fails` trece cât timp comportamentul e cel de
-  // acum; dacă parserul se schimbă vreodată, testul pică și trebuie trecut pe `it`.
-  it.fails("un fișier cu mai multe episoade (S01E01E02) nu e doar episodul 1", () => {
-    expect(parseSeasonEpisodeFromName("Show.S01E01E02.1080p")).not.toEqual({
-      season: 1,
-      episode: 1,
-    });
+  it("citește toate episoadele unui fișier multiplu", () => {
+    for (const name of ["Show.S01E01E02.1080p", "Show.S01E01-E02.1080p"]) {
+      expect(parseSeasonEpisodeFromName(name)).toEqual({ season: 1, episode: 1, episodeEnd: 2 });
+    }
   });
 
-  it.fails("un pachet cu mai multe sezoane (S01-S03) nu e doar sezonul 1", () => {
-    expect(parseSeasonEpisodeFromName("Show.S01-S03.1080p")).not.toEqual({
+  it("citește toate sezoanele unui pachet multiplu", () => {
+    for (const name of ["Show.S01-S03.1080p", "Show.S01-03.1080p"]) {
+      expect(parseSeasonEpisodeFromName(name)).toEqual({ season: 1, episode: null, seasonEnd: 3 });
+    }
+  });
+
+  it("nu ia adâncimea de culoare sau rezoluția drept interval", () => {
+    expect(parseSeasonEpisodeFromName("Show.S01-10bit.1080p")).toEqual({
       season: 1,
       episode: null,
     });
+    expect(parseSeasonEpisodeFromName("Show.S01E01-10bit")).toEqual({ season: 1, episode: 1 });
+    expect(parseSeasonEpisodeFromName("Show.S01E01-720p")).toEqual({ season: 1, episode: 1 });
+  });
+});
+
+describe("coveredByRow", () => {
+  it("un rând de pachet acoperă toate sezoanele din nume", () => {
+    expect(coveredByRow({ season: 2, episode: null, torrentName: "Show.S01-S03.1080p" })).toEqual(
+      [1, 2, 3].map((season) => ({ season, episode: null })),
+    );
+  });
+
+  it("un rând de episod multiplu acoperă ambele episoade", () => {
+    expect(coveredByRow({ season: 1, episode: 1, torrentName: "Show.S01E01E02" })).toEqual([
+      { season: 1, episode: 1 },
+      { season: 1, episode: 2 },
+    ]);
+  });
+
+  it("un episod desfăcut dintr-un pachet rămâne doar al lui", () => {
+    expect(coveredByRow({ season: 2, episode: 4, torrentName: "Show.S01-S03" })).toEqual([
+      { season: 2, episode: 4 },
+    ]);
   });
 });
