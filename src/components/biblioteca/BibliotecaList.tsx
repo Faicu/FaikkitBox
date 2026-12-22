@@ -89,15 +89,11 @@ export function BibliotecaList({
       return;
     }
     setSelectedMediaId(null);
-    if (res.qbitDeleted) {
-      toast.success(
-        isCancel
-          ? "Descărcare anulată — fișiere + qBittorrent"
-          : "Titlu șters complet — fișiere + qBittorrent + Plex",
-      );
-    } else {
-      toast.warning("Șters din jurnal, dar nu am putut confirma ștergerea din qBittorrent");
-    }
+    toast.success(
+      isCancel
+        ? "Descărcare anulată — fișiere + qBittorrent"
+        : "Titlu șters complet — fișiere + qBittorrent + Plex",
+    );
   }
 
   if (browse.isLoading) {

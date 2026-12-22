@@ -199,6 +199,20 @@ describe("runDueDeletions (sarcina din Watcher)", () => {
     );
   });
 
+  it("păstrează programarea când qBittorrent nu șterge", async () => {
+    insertRow("h1");
+    sched.scheduleDeletion("h1", "2026-10-27 10:00:00", null);
+    const { qbitPostForm } = await import("../qbit-client");
+    vi.mocked(qbitPostForm).mockRejectedValueOnce(new Error("fetch failed"));
+
+    const done = await del.runDueDeletions(new Date("2026-10-28T00:00:00Z").getTime());
+
+    expect(done.deleted).toEqual([]);
+    expect(done.errors).toEqual(["Dune: qBittorrent nu a șters torrentul (fetch failed)"]);
+    expect(sched.scheduledDeletion("h1")).toBeTruthy();
+    expect(logActivity).not.toHaveBeenCalled();
+  });
+
   it("nu atinge o ștergere la care s-a renunțat", async () => {
     insertRow("h1");
     sched.scheduleDeletion("h1", "2026-10-27 10:00:00", null);

@@ -14,7 +14,6 @@ export const deleteMediaEntry = createServerFn({ method: "POST" })
       data,
     }): Promise<{
       ok: boolean;
-      qbitDeleted?: boolean;
       // Ștergerea doar s-a programat; `at` null = la 48 h după finalizare.
       scheduled?: { at: string | null };
       error?: string;
@@ -84,7 +83,7 @@ export const deleteMediaEntry = createServerFn({ method: "POST" })
         }
 
         const { deleteTorrentNow } = await import("./delete-title");
-        const { qbitDeleted } = await deleteTorrentNow({ ...row, torrent_hash: torrentHash });
+        await deleteTorrentNow({ ...row, torrent_hash: torrentHash });
         await logActivity(
           "title_delete",
           immediate
@@ -96,10 +95,10 @@ export const deleteMediaEntry = createServerFn({ method: "POST" })
             user: who,
           },
         );
-        return { ok: true, qbitDeleted };
+        return { ok: true };
       } catch (e) {
         console.error("[filelist] Nu am putut șterge titlul:", e);
-        return { ok: false };
+        return { ok: false, error: e instanceof Error ? e.message : String(e) };
       }
     },
   );

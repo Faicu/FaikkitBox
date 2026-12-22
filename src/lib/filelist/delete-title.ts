@@ -20,10 +20,12 @@ export async function deleteTorrentNow(row: {
   torrent_hash: string;
   media_type: string | null;
   imdb_id: string | null;
-}): Promise<{ qbitDeleted: boolean }> {
+}): Promise<void> {
   const db = getDb();
-  let qbitDeleted = false;
-  let rootPath: string | null = null;
+  let rootPath: string | null;
+  // Dacă qBittorrent nu șterge, ne oprim aici: rândurile rămân (și ștergerea
+  // programată cu ele), altfel torrentul și fișierele ar rămâne pe veci, fără
+  // urmă în aplicație.
   try {
     const env = qbitEnv();
     const qbitUrl = env.url;
@@ -41,9 +43,12 @@ export async function deleteTorrentNow(row: {
       hashes: row.torrent_hash,
       deleteFiles: "true",
     });
-    qbitDeleted = res.ok;
+    if (!res.ok) throw new Error("ștergerea a fost refuzată");
   } catch (e) {
-    console.warn("[filelist] Nu am putut șterge din qBit:", e);
+    throw new Error(
+      `qBittorrent nu a șters torrentul (${e instanceof Error ? e.message : String(e)})`,
+      { cause: e },
+    );
   }
 
   // Ce a rămas după qBittorrent (subtitrările scrise de aplicație).
@@ -85,8 +90,6 @@ export async function deleteTorrentNow(row: {
   } catch (e) {
     console.error("[filelist] Eroare la refresh Plex după ștergere:", e);
   }
-
-  return { qbitDeleted };
 }
 
 // Ștergerile cu termenul atins, scrise în jurnal. O ștergere eșuată rămâne
