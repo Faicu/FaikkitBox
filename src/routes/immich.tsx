@@ -76,7 +76,7 @@ function ImmichPage() {
           <div className="grid grid-cols-2 gap-2">
             <StatCard
               label="Total fișiere"
-              value={(data.totalAssets ?? 0).toLocaleString()}
+              value={(data.totalAssets ?? 0).toLocaleString("ro-RO")}
               icon={<Activity className="h-4 w-4" />}
               accent="text-purple-400"
             />
@@ -88,13 +88,13 @@ function ImmichPage() {
             />
             <StatCard
               label="Fotografii"
-              value={(data.photos ?? 0).toLocaleString()}
+              value={(data.photos ?? 0).toLocaleString("ro-RO")}
               icon={<Images className="h-4 w-4" />}
               accent="text-purple-400"
             />
             <StatCard
               label="Videoclipuri"
-              value={(data.videos ?? 0).toLocaleString()}
+              value={(data.videos ?? 0).toLocaleString("ro-RO")}
               icon={<Film className="h-4 w-4" />}
               accent="text-purple-400"
             />
@@ -104,14 +104,16 @@ function ImmichPage() {
             <div className="grid grid-cols-2 gap-2">
               <StatCard
                 label="Azi"
-                value={data.uploadsToday != null ? data.uploadsToday.toLocaleString() : "—"}
+                value={data.uploadsToday != null ? data.uploadsToday.toLocaleString("ro-RO") : "—"}
                 sub="încărcări"
                 icon={<Upload className="h-4 w-4" />}
                 accent="text-purple-400"
               />
               <StatCard
                 label="Săptămâna asta"
-                value={data.uploadsThisWeek != null ? data.uploadsThisWeek.toLocaleString() : "—"}
+                value={
+                  data.uploadsThisWeek != null ? data.uploadsThisWeek.toLocaleString("ro-RO") : "—"
+                }
                 sub="încărcări"
                 icon={<Upload className="h-4 w-4" />}
                 accent="text-purple-400"
@@ -135,7 +137,7 @@ function ImmichPage() {
                     </div>
                     <div className="shrink-0 pl-2 text-right">
                       <div className="text-xs font-medium tabular-nums">
-                        {u.total.toLocaleString()}
+                        {u.total.toLocaleString("ro-RO")}
                       </div>
                       <div className="text-[10px] text-muted-foreground tabular-nums">
                         {formatBytes(u.usage)}
@@ -158,8 +160,8 @@ function ImmichPage() {
                     <div>
                       <div className="font-medium">{u.userName}</div>
                       <div className="text-xs text-muted-foreground">
-                        {u.photos.toLocaleString()} fotografii · {u.videos.toLocaleString()}{" "}
-                        videoclipuri
+                        {u.photos.toLocaleString("ro-RO")} fotografii ·{" "}
+                        {u.videos.toLocaleString("ro-RO")} videoclipuri
                       </div>
                     </div>
                     <div className="text-sm font-semibold tabular-nums">{formatBytes(u.usage)}</div>

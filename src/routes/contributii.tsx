@@ -204,7 +204,8 @@ function MonthSection({
             className="inline-flex items-center gap-1 hover:text-foreground"
             title="Ținta se aplică de la luna curentă înainte"
           >
-            Ținta: {data.currentTarget} lei <Pencil className="h-3 w-3" />
+            {isCurrent ? "Ținta" : "Ținta de acum"}: {data.currentTarget} lei{" "}
+            <Pencil className="h-3 w-3" />
           </button>
         )}
       </div>
@@ -340,7 +341,7 @@ function ContributorsSection({ data }: { data: ContributionsOverview }) {
                   </div>
                   <div className="text-[11px] text-muted-foreground">
                     {c.views
-                      ? `${c.views.movies} filme · ${c.views.episodes} ep. în ${data.activitySettings.windowDays} zile`
+                      ? `${c.views.movies} ${c.views.movies === 1 ? "film" : "filme"} · ${c.views.episodes} ep. în ${data.activitySettings.windowDays} zile`
                       : "Vizionări necunoscute (fără cont Plex sau Plex indisponibil)"}
                   </div>
                   <button

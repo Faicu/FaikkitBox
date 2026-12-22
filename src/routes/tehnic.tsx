@@ -163,7 +163,7 @@ function TehnicPage() {
         )}
         {speedtest.data && (
           <p className="mt-2 text-[11px] text-muted-foreground">
-            Ultimul test: {new Date(speedtest.data.timestamp).toLocaleString()}
+            Ultimul test: {new Date(speedtest.data.timestamp).toLocaleString("ro-RO")}
           </p>
         )}
       </button>
@@ -180,7 +180,7 @@ function TehnicPage() {
             <DrawerTitle>Speedtest</DrawerTitle>
             <DrawerDescription>
               {speedtest.data
-                ? `Ultimul test: ${new Date(speedtest.data.timestamp).toLocaleString()}`
+                ? `Ultimul test: ${new Date(speedtest.data.timestamp).toLocaleString("ro-RO")}`
                 : "Niciun test efectuat încă."}
             </DrawerDescription>
           </DrawerHeader>

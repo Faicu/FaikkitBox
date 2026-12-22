@@ -159,7 +159,9 @@ function Overview() {
                       <div className="mt-0.5 flex items-center justify-between text-[11px] text-muted-foreground">
                         <span className="truncate">{e.user ?? "—"}</span>
                         <span className="tabular-nums shrink-0 pl-2">
-                          {e.viewedAt > 0 ? new Date(e.viewedAt * 1000).toLocaleTimeString() : "—"}
+                          {e.viewedAt > 0
+                            ? new Date(e.viewedAt * 1000).toLocaleTimeString("ro-RO")
+                            : "—"}
                         </span>
                       </div>
                     </li>
