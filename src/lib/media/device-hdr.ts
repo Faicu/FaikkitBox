@@ -114,7 +114,10 @@ export function guessDeviceHdr(d: DeviceInfo): DeviceHdrGuess {
   // Platformă neclară, dar aplicația spune că e pe un televizor: altfel redarea
   // HDR directă observată n-ar mai conta (categoria „other" nu e TV/box).
   if (/smart tvs|\(tv\)|fire\s*tv|roku/i.test(product)) {
-    return unknown("box", "aplicație de TV — depinde de televizorul pe care rulează, nu știu sigur");
+    return unknown(
+      "box",
+      "aplicație de TV — depinde de televizorul pe care rulează, nu știu sigur",
+    );
   }
   return unknown("other", "nu știu sigur dacă are HDR");
 }
