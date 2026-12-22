@@ -493,12 +493,12 @@ fost eliminate 2026-08-16, nefolosite niciodată.
 
 ## Analiză cantitativă
 
-Regenerată cu `node scripts/structure-stats.mjs --write` pe 2026-11-17 (linii,
+Regenerată cu `node scripts/structure-stats.mjs --write` pe 2026-12-22 (linii,
 funcții numite, fan-in rezolvat prin importurile `@/` și relative, inclusiv
 `import()` dinamic). Tabelul e integral generat — nu are rânduri actualizate
 manual, deci nu poate fi parțial vechi.
 
-**Total: 309 fișiere, ~49 258 linii, ~1 239 funcții**
+**Total: 318 fișiere, ~50 215 linii, ~1 277 funcții**
 
 (numărătoare aproximativă — funcții numite, `const x = (...) =>` și
 `createServerFn`, fără metode de clasă sau funcții anonime inline)
@@ -507,96 +507,96 @@ manual, deci nu poate fi parțial vechi.
 
 | Zonă                                | Fișiere |  Linii |
 | ----------------------------------- | ------: | -----: |
-| `src/routes/` (pagini)              |      13 |  3 579 |
-| `src/lib/` (rădăcină, transversale) |      20 |  2 942 |
+| `src/routes/` (pagini)              |      12 |  3 363 |
+| `src/lib/` (rădăcină, transversale) |      22 |  3 042 |
 | `src/lib/auth/`                     |      13 |  1 182 |
 | `src/lib/tmdb/`                     |      10 |  1 298 |
-| `src/lib/media/`                    |      37 |  7 188 |
+| `src/lib/media/`                    |      37 |  7 235 |
 | `src/lib/notifications/`            |       3 |    415 |
 | `src/lib/errors/`                   |       7 |    512 |
-| `src/lib/system/`                   |      19 |  2 043 |
-| `src/lib/filelist/`                 |      38 |  7 202 |
-| `src/lib/services/`                 |      30 |  5 712 |
+| `src/lib/system/`                   |      17 |  1 776 |
+| `src/lib/filelist/`                 |      40 |  7 438 |
+| `src/lib/services/`                 |      34 |  6 360 |
 | `src/lib/tvmaze/`                   |       1 |     46 |
-| `src/components/` (toate)           |      92 | 13 768 |
+| `src/components/` (toate)           |      95 | 14 189 |
 | `src/hooks/`                        |       5 |    315 |
-| `server/plugins/`                   |       2 |     62 |
+| `server/plugins/`                   |       3 |     71 |
 | `server/routes/api/`                |       3 |    230 |
-| altele                              |      16 |  2 764 |
+| altele                              |      16 |  2 743 |
 
 ### Fișiere-hub (fan-in mare)
 
 | Fișier                                      | Fan-in | Linii |
 | ------------------------------------------- | -----: | ----: |
 | `src/start.ts`                              |     70 |    26 |
-| `src/lib/db.ts`                             |     61 |   461 |
-| `src/server.ts`                             |     45 |    72 |
+| `src/lib/db.ts`                             |     62 |   470 |
+| `src/server.ts`                             |     47 |    72 |
 | `src/lib/auth/admin.server.ts`              |     35 |   133 |
-| `src/components/tehnic/utils.ts`            |     33 |    28 |
-| `src/lib/utils.ts`                          |     33 |     7 |
-| `src/components/biblioteca/utils.ts`        |     32 |   180 |
+| `src/components/tehnic/utils.ts`            |     32 |    28 |
+| `src/lib/format.ts`                         |     32 |    86 |
+| `src/lib/utils.ts`                          |     32 |     7 |
+| `src/components/biblioteca/utils.ts`        |     31 |   180 |
 | `src/lib/filelist/log.ts`                   |     31 |   140 |
-| `src/lib/format.ts`                         |     31 |    86 |
 | `src/components/filelist/types.ts`          |     29 |    17 |
 | `src/components/principala/wizard/types.ts` |     29 |    39 |
 | `src/lib/filelist/types.ts`                 |     29 |    56 |
 
-### Tabel complet, toate cele 309 de fișiere
+### Tabel complet, toate cele 318 de fișiere
 
 | Fișier                                                        | Linii | Funcții | Fan-in |
 | ------------------------------------------------------------- | ----: | ------: | -----: |
-| `src/lib/media/media.ts`                                      |   959 |      24 |     20 |
+| `src/lib/media/media.ts`                                      |   958 |      24 |     21 |
 | `src/lib/media/show-watch.ts`                                 |   913 |      19 |     10 |
-| `src/lib/services/plex.ts`                                    |   765 |      18 |     18 |
+| `src/lib/services/plex.ts`                                    |   765 |      18 |     19 |
 | `src/lib/filelist/subtitle-verify.ts`                         |   734 |      34 |      3 |
 | `src/routes/contributii.tsx`                                  |   732 |      10 |      5 |
 | `src/lib/contributions/contributions.functions.ts`            |   680 |      25 |      3 |
-| `src/lib/filelist/download.ts`                                |   649 |      12 |     13 |
+| `src/lib/filelist/download.ts`                                |   669 |      14 |     14 |
 | `src/lib/activity-log.ts`                                     |   630 |      18 |     22 |
+| `src/lib/filelist/subtitles.ts`                               |   603 |      10 |      2 |
 | `src/lib/media/movie-watch.ts`                                |   592 |      14 |      4 |
-| `src/lib/filelist/subtitles.ts`                               |   585 |      10 |      2 |
+| `src/lib/services/plex-title-detail.ts`                       |   540 |       4 |      9 |
 | `src/components/tehnic/WatcherDrawer.tsx`                     |   537 |      12 |      1 |
-| `src/lib/services/plex-title-detail.ts`                       |   536 |       4 |      9 |
 | `src/components/principala/SupportWidget.tsx`                 |   517 |      12 |      2 |
 | `src/components/principala/PlexWidget.tsx`                    |   508 |      17 |      1 |
 | `src/lib/filelist/subtitle-pipeline.ts`                       |   492 |       2 |      1 |
 | `src/routes/qbit.tsx`                                         |   489 |       3 |     12 |
 | `src/lib/media/metadata-refresh.test.ts`                      |   485 |       7 |      0 |
 | `src/lib/media/show-watch.test.ts`                            |   471 |      14 |      0 |
-| `src/lib/db.ts`                                               |   461 |       4 |     61 |
+| `src/lib/db.ts`                                               |   470 |       4 |     62 |
 | `src/lib/github.functions.ts`                                 |   461 |      14 |      6 |
+| `src/routes/sistem.tsx`                                       |   454 |       7 |      5 |
 | `src/lib/tmdb/tmdb.functions.ts`                              |   442 |       9 |     20 |
 | `src/components/tehnic/UserDetailDrawer.tsx`                  |   435 |       4 |      1 |
 | `src/components/principala/wizard/ResultStep.tsx`             |   426 |       6 |      1 |
 | `src/components/tehnic/SubtitleFixDrawer.tsx`                 |   407 |       9 |      2 |
 | `src/components/principala/wizard/WizardControls.tsx`         |   390 |       9 |      4 |
+| `src/lib/services/host.ts`                                    |   379 |       7 |      5 |
+| `src/lib/queries.ts`                                          |   373 |       4 |     29 |
 | `src/components/tehnic/sections/ActivityLogSection.tsx`       |   371 |       4 |      1 |
 | `src/components/tehnic/watcher-cards.tsx`                     |   366 |      10 |      1 |
 | `src/lib/services/plex-shared.ts`                             |   364 |      10 |      7 |
 | `src/routes/users.tsx`                                        |   359 |       7 |      9 |
 | `src/lib/services/plex-library.ts`                            |   358 |      15 |      6 |
-| `src/lib/queries.ts`                                          |   356 |       4 |     28 |
+| `src/lib/system/service-jobs.ts`                              |   355 |      15 |      4 |
 | `src/lib/watcher/tasks.ts`                                    |   349 |       3 |      3 |
-| `src/routes/sistem.tsx`                                       |   345 |       2 |      5 |
-| `src/components/biblioteca/BibliotecaList.tsx`                |   341 |       3 |      1 |
-| `src/lib/system/service-jobs.ts`                              |   339 |      14 |      3 |
+| `src/components/biblioteca/BibliotecaList.tsx`                |   344 |       3 |      1 |
 | `src/lib/auth/users.functions.ts`                             |   338 |       6 |      3 |
 | `src/lib/services/plex-library-match.test.ts`                 |   338 |       8 |      0 |
 | `src/lib/media/season-pack-link.test.ts`                      |   327 |       9 |      0 |
-| `src/lib/services/qbit-tracker-check.ts`                      |   325 |      17 |      4 |
 | `src/lib/filelist/subtitle-retry.test.ts`                     |   320 |       6 |      0 |
+| `src/lib/services/qbit-tracker-check.ts`                      |   318 |      17 |      4 |
+| `src/lib/services/recent-watch.functions.ts`                  |   311 |       3 |      1 |
 | `src/components/filelist/FilelistSection.tsx`                 |   309 |       2 |      1 |
 | `src/lib/services/plex-browse.ts`                             |   307 |       3 |      4 |
-| `src/routeTree.gen.ts`                                        |   305 |       0 |      1 |
-| `src/lib/services/recent-watch.functions.ts`                  |   297 |       3 |      1 |
 | `src/lib/filelist/subtitle-verify.test.ts`                    |   292 |       7 |      0 |
-| `src/lib/services/qbittorrent.ts`                             |   285 |       3 |      1 |
 | `src/lib/filelist/filelist-client.ts`                         |   284 |       8 |      9 |
-| `src/lib/services/host.ts`                                    |   280 |       3 |      2 |
-| `src/lib/system/remote-browser.ts`                            |   280 |      12 |      1 |
+| `src/routeTree.gen.ts`                                        |   284 |       0 |      1 |
+| `src/lib/services/qbittorrent.ts`                             |   282 |       3 |      1 |
 | `src/components/principala/wizard/SeasonAccordion.tsx`        |   277 |       7 |      2 |
 | `src/routes/__root.tsx`                                       |   276 |      10 |      1 |
 | `src/routes/tehnic.tsx`                                       |   276 |       1 |      6 |
+| `src/components/biblioteca/AddTorrentFileSection.tsx`         |   274 |       5 |      1 |
 | `src/components/filelist/DownloadConfirmDialog.tsx`           |   272 |       3 |      2 |
 | `src/lib/watcher/runner.test.ts`                              |   272 |       6 |      0 |
 | `src/lib/watcher/runner.ts`                                   |   271 |       8 |      2 |
@@ -604,65 +604,67 @@ manual, deci nu poate fi parțial vechi.
 | `src/lib/system/speedtest.ts`                                 |   270 |       8 |      3 |
 | `src/components/principala/RecentWatchesWidget.tsx`           |   266 |       5 |      1 |
 | `src/components/ServiceHeaderActions.tsx`                     |   259 |       7 |      4 |
-| `src/routes/browser.tsx`                                      |   259 |       4 |      4 |
-| `src/lib/tmdb/tmdb-title-lookup.ts`                           |   257 |       6 |      8 |
+| `src/lib/tmdb/tmdb-title-lookup.ts`                           |   257 |       6 |      9 |
+| `src/lib/media/device-hdr.ts`                                 |   256 |       8 |      2 |
 | `src/lib/filelist/subtitle-apply.ts`                          |   255 |       7 |      3 |
-| `src/lib/services/immich.ts`                                  |   250 |       4 |     13 |
-| `src/lib/filelist/subtitle-checks.ts`                         |   246 |      18 |      8 |
-| `src/routes/immich.tsx`                                       |   242 |       2 |     13 |
+| `src/lib/filelist/subtitle-checks.ts`                         |   252 |      19 |      8 |
 | `src/lib/filelist/subtitle-retry.ts`                          |   237 |       5 |      7 |
 | `src/components/principala/wizard/derive-seasons.test.ts`     |   234 |       6 |      0 |
-| `src/lib/media/device-hdr.ts`                                 |   232 |       8 |      2 |
 | `src/lib/errors/error-log.ts`                                 |   231 |      10 |      5 |
 | `src/components/tehnic/sections/ErrorLogSection.tsx`          |   229 |       2 |      1 |
-| `src/lib/media/scheduled-delete.test.ts`                      |   225 |       2 |      0 |
+| `src/lib/media/scheduled-delete.test.ts`                      |   226 |       2 |      0 |
+| `src/lib/filelist/subtitle-checks.test.ts`                    |   225 |       2 |      0 |
 | `src/components/biblioteca/ShowWatchCard.tsx`                 |   222 |       4 |      1 |
 | `src/lib/filelist/subsro-client.ts`                           |   222 |      12 |      4 |
 | `src/lib/media/media.functions.ts`                            |   222 |      10 |      9 |
 | `src/lib/filelist/opensubtitles-client.ts`                    |   220 |       9 |      3 |
 | `src/lib/filelist/subtitle-outcomes.ts`                       |   219 |       6 |     13 |
 | `src/components/biblioteca/TitleActions.tsx`                  |   218 |       4 |      1 |
+| `src/lib/qbit-client.ts`                                      |   218 |      13 |     18 |
 | `src/components/principala/wizard/state.ts`                   |   214 |       1 |      6 |
+| `src/components/tehnic/sections/PushSubscriptionsSection.tsx` |   213 |       3 |      1 |
 | `src/routes/index.tsx`                                        |   213 |       1 |      1 |
 | `src/lib/media/episode-details.test.ts`                       |   212 |       4 |      0 |
 | `src/lib/tmdb/tmdb.discover.functions.ts`                     |   211 |       7 |     11 |
 | `src/lib/imdb/imdb-ratings.ts`                                |   209 |      10 |      3 |
-| `src/components/tehnic/sections/PushSubscriptionsSection.tsx` |   206 |       3 |      1 |
-| `src/lib/filelist/subtitle-checks.test.ts`                    |   206 |       2 |      0 |
+| `src/lib/services/immich.ts`                                  |   206 |       3 |     13 |
 | `src/components/principala/AddMediaWizard.tsx`                |   204 |       3 |      3 |
 | `src/lib/media/torrent-rank.test.ts`                          |   203 |       1 |      0 |
-| `src/lib/services/device-hdr.server.ts`                       |   203 |       8 |      2 |
 | `src/lib/media/plex-link-by-hash.test.ts`                     |   201 |       2 |      0 |
 | `src/components/descopera/FeedView.tsx`                       |   200 |       2 |      1 |
-| `src/lib/qbit-client.ts`                                      |   198 |      12 |     17 |
+| `src/lib/services/device-hdr.server.ts`                       |   199 |       8 |      2 |
 | `src/components/principala/wizard/selection.test.ts`          |   193 |       1 |      0 |
-| `src/components/biblioteca/TitleDetailHeader.tsx`             |   190 |       1 |      1 |
+| `src/components/biblioteca/TitleDetailHeader.tsx`             |   191 |       1 |      1 |
+| `src/lib/services/host-sensors.server.ts`                     |   190 |      14 |      2 |
+| `src/lib/system/service-jobs.test.ts`                         |   190 |       2 |      0 |
 | `src/components/principala/wizard/state.test.ts`              |   187 |       2 |      0 |
 | `src/lib/filelist/release-scoring.ts`                         |   186 |       6 |      3 |
-| `src/lib/notifications/notifications.ts`                      |   186 |       9 |      5 |
+| `src/lib/notifications/notifications.ts`                      |   186 |       9 |      6 |
 | `src/routes/register.tsx`                                     |   181 |       1 |      3 |
-| `src/components/biblioteca/utils.ts`                          |   180 |      18 |     32 |
+| `src/components/biblioteca/utils.ts`                          |   180 |      18 |     31 |
 | `src/components/tehnic/activity-timeline.ts`                  |   176 |      11 |      2 |
+| `src/routes/immich.tsx`                                       |   176 |       1 |     13 |
 | `src/components/principala/WatchStatsWidget.tsx`              |   173 |       1 |      1 |
 | `src/components/principala/wizard/selection.ts`               |   173 |      13 |      5 |
 | `src/lib/tmdb/tmdb-details.test.ts`                           |   172 |       2 |      0 |
 | `src/lib/contributions/months.ts`                             |   171 |      12 |      4 |
 | `src/lib/services/immich-uploads.ts`                          |   170 |       5 |      5 |
+| `src/components/biblioteca/TitleDetailDrawer.tsx`             |   169 |       2 |      1 |
 | `src/lib/media/unfinished-torrents.test.ts`                   |   169 |       1 |      0 |
 | `src/lib/media/movie-watch.test.ts`                           |   168 |       3 |      0 |
-| `src/lib/system/service-jobs.test.ts`                         |   165 |       2 |      0 |
 | `src/lib/system/versions.ts`                                  |   165 |       8 |      5 |
-| `src/hooks/use-push-notifications.ts`                         |   164 |       5 |      1 |
-| `src/components/biblioteca/TitleDetailDrawer.tsx`             |   163 |       2 |      1 |
+| `src/hooks/use-push-notifications.ts`                         |   164 |       5 |      2 |
 | `src/lib/auth/admin.functions.ts`                             |   162 |       5 |      5 |
 | `src/components/biblioteca/EpisodeList.tsx`                   |   161 |       4 |      1 |
 | `src/components/AppHeader.tsx`                                |   160 |       4 |      1 |
 | `src/components/principala/wizard/use-wizard-download.ts`     |   156 |       4 |      1 |
 | `src/lib/services/recent-watch-merge.test.ts`                 |   154 |       3 |      0 |
-| `src/lib/filelist/plex-id-hint.ts`                            |   153 |       6 |      2 |
+| `src/lib/filelist/plex-id-hint.ts`                            |   152 |       6 |      2 |
+| `src/lib/services/host-rates.ts`                              |   152 |       9 |      6 |
 | `src/components/descopera/FilterTabs.tsx`                     |   151 |       2 |      1 |
 | `src/lib/media/plex-link-reconciler.test.ts`                  |   151 |       2 |      0 |
 | `src/components/descopera/SceneViewer.tsx`                    |   150 |       1 |      2 |
+| `src/lib/filelist/torrent-file.ts`                            |   150 |       2 |      1 |
 | `src/components/tehnic/plugins.tsx`                           |   148 |       0 |      2 |
 | `src/components/biblioteca/QualityChecklist.tsx`              |   146 |       4 |      2 |
 | `src/components/biblioteca/ScheduledDelete.tsx`               |   145 |       5 |      3 |
@@ -679,8 +681,9 @@ manual, deci nu poate fi parțial vechi.
 | `src/lib/media/scheduled-delete.ts`                           |   134 |       9 |     11 |
 | `src/components/tehnic/sections/CommitStatsSection.tsx`       |   133 |       1 |      1 |
 | `src/lib/auth/admin.server.ts`                                |   133 |      10 |     35 |
+| `src/lib/media/device-hdr.test.ts`                            |   133 |       2 |      0 |
 | `src/components/qbit/TrackerCheckCard.tsx`                    |   131 |       1 |      1 |
-| `src/lib/filelist/delete-title.ts`                            |   130 |       2 |      3 |
+| `src/lib/filelist/delete-title.ts`                            |   131 |       2 |      3 |
 | `src/components/principala/wizard/ConfirmStep.tsx`            |   128 |       1 |      1 |
 | `src/lib/system/db-backup.ts`                                 |   127 |       8 |      3 |
 | `src/lib/services/plex-quality.test.ts`                       |   125 |       0 |      0 |
@@ -688,7 +691,8 @@ manual, deci nu poate fi parțial vechi.
 | `src/components/biblioteca/AudienceCard.tsx`                  |   123 |       2 |      1 |
 | `src/lib/filelist/top-torrents.functions.ts`                  |   123 |       4 |      1 |
 | `src/lib/plex-refresh.ts`                                     |   123 |       7 |      4 |
-| `src/lib/services/shared.ts`                                  |   120 |       7 |     21 |
+| `src/lib/services/shared.ts`                                  |   120 |       7 |     22 |
+| `src/lib/services/host-rates.test.ts`                         |   118 |       1 |      0 |
 | `src/components/descopera/DiscoverGrid.tsx`                   |   117 |       3 |      1 |
 | `src/lib/media/torrent-rank.ts`                               |   117 |       9 |      5 |
 | `src/lib/prefetch.ts`                                         |   116 |       1 |      1 |
@@ -698,20 +702,19 @@ manual, deci nu poate fi parțial vechi.
 | `src/lib/notifications/push.ts`                               |   114 |       3 |      9 |
 | `src/components/descopera/TopTorrentsGrid.tsx`                |   112 |       2 |      1 |
 | `src/lib/filelist/top-torrents.ts`                            |   112 |       5 |      5 |
-| `src/lib/filelist/download-tracker.ts`                        |   111 |       2 |      3 |
-| `src/lib/media/device-hdr.test.ts`                            |   110 |       1 |      0 |
+| `src/lib/filelist/download-tracker.ts`                        |   110 |       2 |      3 |
 | `src/components/filelist/use-download.ts`                     |   109 |       3 |      2 |
 | `src/lib/watcher/watcher.server.ts`                           |   109 |       6 |      1 |
 | `src/lib/media/subtitle-status.test.ts`                       |   106 |       2 |      0 |
 | `src/lib/filelist/filelist-cache.test.ts`                     |   105 |       2 |      0 |
 | `src/lib/filelist/subtitle-sources.ts`                        |   105 |       2 |      3 |
 | `src/lib/filelist/download-tracker.test.ts`                   |   104 |       2 |      0 |
-| `src/lib/services/plex-browse-shared.ts`                      |   104 |       8 |      2 |
 | `src/lib/contributions/months.test.ts`                        |   103 |       0 |      0 |
 | `src/lib/media/watch-position.test.ts`                        |   103 |       1 |      0 |
+| `src/lib/services/plex-browse-shared.ts`                      |   103 |       8 |      2 |
 | `src/lib/system/update-check.ts`                              |   103 |       3 |      3 |
 | `src/lib/media/movie-metadata.ts`                             |   102 |       1 |      2 |
-| `src/lib/media/title-label.ts`                                |   101 |      10 |     16 |
+| `src/lib/media/title-label.ts`                                |   101 |      10 |     17 |
 | `src/components/principala/wizard/HdrDeviceHint.tsx`          |   100 |       4 |      1 |
 | `src/lib/github-commits.server.ts`                            |    99 |       4 |      1 |
 | `src/components/principala/wizard/use-wizard-data.ts`         |    98 |       3 |      1 |
@@ -722,12 +725,15 @@ manual, deci nu poate fi parțial vechi.
 | `src/lib/filelist/categories.ts`                              |    94 |       4 |      6 |
 | `src/components/biblioteca/WantedMoviesSection.tsx`           |    93 |       2 |      1 |
 | `src/components/tehnic/activity-timeline.test.ts`             |    91 |       2 |      0 |
-| `src/lib/format.ts`                                           |    86 |      10 |     31 |
+| `src/lib/services/host-history.server.ts`                     |    87 |       5 |      2 |
+| `src/lib/format.ts`                                           |    86 |      10 |     32 |
 | `src/lib/errors/console-capture.ts`                           |    85 |       5 |      3 |
 | `src/lib/auth/account-status.test.ts`                         |    84 |       1 |      0 |
 | `src/lib/auth/plex-users.server.ts`                           |    82 |       5 |      1 |
 | `src/lib/media/plex-link-reconciler.ts`                       |    82 |       1 |      2 |
+| `src/lib/services/plex-session-poll.ts`                       |    82 |       1 |      1 |
 | `src/components/tehnic/sections/SpeedtestChart.tsx`           |    80 |       3 |      1 |
+| `src/components/Sparkline.tsx`                                |    79 |       2 |      1 |
 | `src/components/BottomNav.tsx`                                |    77 |       1 |      1 |
 | `src/components/filelist/quality-utils.ts`                    |    77 |       3 |      5 |
 | `src/lib/auth/rate-limit.ts`                                  |    77 |       4 |      3 |
@@ -737,9 +743,8 @@ manual, deci nu poate fi parțial vechi.
 | `src/lib/auth/registration.functions.ts`                      |    76 |       1 |      1 |
 | `src/lib/filelist/download.functions.ts`                      |    76 |       4 |      2 |
 | `src/lib/services/recent-watch-cache.ts`                      |    76 |       2 |      2 |
-| `src/lib/services/plex-session-poll.ts`                       |    75 |       1 |      1 |
 | `src/lib/media/title-label.test.ts`                           |    72 |       0 |      0 |
-| `src/server.ts`                                               |    72 |       2 |     45 |
+| `src/server.ts`                                               |    72 |       2 |     47 |
 | `server/routes/api/github-webhook.ts`                         |    72 |       0 |      0 |
 | `src/components/ui/dialog.tsx`                                |    70 |       1 |      3 |
 | `src/lib/filelist/disk-cleanup.ts`                            |    70 |       3 |      2 |
@@ -762,9 +767,11 @@ manual, deci nu poate fi parțial vechi.
 | `src/lib/system/speedtest.functions.ts`                       |    57 |       4 |      3 |
 | `src/components/tehnic/sections/PluginStatusSection.tsx`      |    56 |       1 |      1 |
 | `src/lib/filelist/types.ts`                                   |    56 |       0 |     29 |
-| `src/router.tsx`                                              |    55 |       2 |     23 |
+| `src/lib/services/host-warnings.ts`                           |    55 |       3 |      2 |
+| `src/router.tsx`                                              |    55 |       2 |     22 |
 | `src/components/Meter.tsx`                                    |    54 |       1 |      3 |
 | `src/lib/activity-log.test.ts`                                |    54 |       1 |      0 |
+| `src/lib/services/host-warnings.test.ts`                      |    54 |       1 |      0 |
 | `src/hooks/use-auto-reload.ts`                                |    53 |       2 |      1 |
 | `src/lib/imdb/discover-ratings.ts`                            |    53 |       2 |      2 |
 | `src/components/tehnic/sections/PlexServiceCard.tsx`          |    52 |       1 |      1 |
@@ -777,12 +784,13 @@ manual, deci nu poate fi parțial vechi.
 | `src/lib/media/watch-position.ts`                             |    50 |       3 |      3 |
 | `src/lib/services/recent-watch-types.ts`                      |    50 |       0 |      6 |
 | `src/lib/tmdb/poster.test.ts`                                 |    50 |       0 |      0 |
+| `src/components/tehnic/PushToggleCard.tsx`                    |    49 |       1 |      1 |
 | `src/lib/media/next-episode-airstamp.ts`                      |    49 |       2 |      2 |
 | `src/lib/filelist/subtitle-apply.test.ts`                     |    48 |       1 |      0 |
 | `src/lib/client-ip.server.ts`                                 |    47 |       4 |      4 |
 | `src/lib/watcher/watcher.functions.ts`                        |    47 |       4 |      2 |
 | `src/components/tehnic/PluginRow.tsx`                         |    46 |       1 |      1 |
-| `src/lib/auth/admin-route-guard.ts`                           |    46 |       3 |      9 |
+| `src/lib/auth/admin-route-guard.ts`                           |    46 |       3 |      8 |
 | `src/lib/system/service-jobs.functions.ts`                    |    46 |       3 |      2 |
 | `src/lib/tmdb/search-merge.test.ts`                           |    46 |       1 |      0 |
 | `src/lib/tvmaze/tvmaze.functions.ts`                          |    46 |       1 |      6 |
@@ -798,29 +806,27 @@ manual, deci nu poate fi parțial vechi.
 | `src/components/useServiceRecovery.ts`                        |    39 |       2 |      3 |
 | `src/lib/services/qbit-tracker-check.functions.ts`            |    39 |       2 |      1 |
 | `src/lib/system/service-meta.ts`                              |    39 |       2 |      4 |
-| `src/lib/services/host-rates.ts`                              |    38 |       3 |      3 |
+| `src/components/StatCard.tsx`                                 |    38 |       1 |      3 |
 | `src/lib/tmdb/discover-library-titles.ts`                     |    38 |       1 |      2 |
 | `src/components/ServicePill.tsx`                              |    37 |       1 |      3 |
-| `src/components/PageShell.tsx`                                |    36 |       1 |     12 |
+| `src/components/PageShell.tsx`                                |    36 |       1 |     11 |
 | `src/hooks/use-count-up.ts`                                   |    36 |       2 |      1 |
 | `src/lib/watcher/types.ts`                                    |    36 |       0 |     29 |
-| `src/components/StatCard.tsx`                                 |    35 |       1 |      3 |
-| `src/components/tehnic/TehnicSubNav.tsx`                      |    35 |       1 |      7 |
 | `src/lib/filelist/download-quality.ts`                        |    35 |       2 |      3 |
-| `src/lib/services/host-rates.test.ts`                         |    35 |       0 |      0 |
 | `src/components/principala/wizard/DoneStep.tsx`               |    34 |       1 |      1 |
+| `src/components/tehnic/TehnicSubNav.tsx`                      |    34 |       1 |      6 |
 | `src/lib/tmdb/poster.ts`                                      |    34 |       2 |      8 |
 | `src/components/biblioteca/StatusBadge.tsx`                   |    33 |       1 |      2 |
 | `src/hooks/use-live-counter.ts`                               |    33 |       1 |      1 |
 | `src/routes/biblioteca.tsx`                                   |    33 |       1 |      6 |
+| `src/lib/qbit-config.ts`                                      |    32 |       2 |      9 |
 | `src/lib/errors/error-log.test.ts`                            |    31 |       1 |      0 |
 | `src/lib/errors/error-page.ts`                                |    31 |       1 |      2 |
 | `src/lib/activity-log.functions.ts`                           |    30 |       1 |      9 |
 | `src/lib/tmdb/search-merge.ts`                                |    30 |       3 |      2 |
 | `src/hooks/use-flash-on-change.ts`                            |    29 |       1 |      4 |
-| `src/components/tehnic/utils.ts`                              |    28 |       2 |     33 |
+| `src/components/tehnic/utils.ts`                              |    28 |       2 |     32 |
 | `src/lib/errors/error-capture.ts`                             |    28 |       2 |      2 |
-| `src/lib/system/remote-browser.functions.ts`                  |    28 |       2 |      1 |
 | `src/components/principala/UserAvatar.tsx`                    |    27 |       1 |      3 |
 | `src/lib/auth/unauthorized.ts`                                |    27 |       2 |      3 |
 | `src/lib/format.test.ts`                                      |    27 |       0 |      0 |
@@ -830,10 +836,12 @@ manual, deci nu poate fi parțial vechi.
 | `src/start.ts`                                                |    26 |       0 |     70 |
 | `src/components/principala/wizard/useHdrDeviceHint.ts`        |    25 |       2 |      2 |
 | `src/components/ui/orb.tsx`                                   |    25 |       1 |      8 |
-| `src/components/ui/sonner.tsx`                                |    25 |       1 |     26 |
+| `src/components/ui/sonner.tsx`                                |    25 |       1 |     27 |
 | `src/lib/auth/password.ts`                                    |    24 |       2 |      7 |
+| `src/lib/filelist/torrent-file.functions.ts`                  |    24 |       1 |      1 |
 | `src/components/tehnic/Metric.tsx`                            |    23 |       1 |      1 |
 | `src/lib/auth/session-compat.test.ts`                         |    23 |       0 |      0 |
+| `src/lib/qbit-config.test.ts`                                 |    22 |       0 |      0 |
 | `src/lib/client-ip.server.test.ts`                            |    20 |       0 |      0 |
 | `src/lib/system/ubuntu-status.test.ts`                        |    19 |       0 |      0 |
 | `src/components/tehnic/StatCell.tsx`                          |    18 |       1 |      1 |
@@ -841,7 +849,7 @@ manual, deci nu poate fi parțial vechi.
 | `src/lib/system/db-backup.functions.ts`                       |    18 |       1 |      1 |
 | `src/lib/tmdb/tmdb-client.ts`                                 |    18 |       2 |      5 |
 | `src/components/filelist/types.ts`                            |    17 |       0 |     29 |
-| `src/lib/media/torrent-name-parse.ts`                         |    17 |       1 |      7 |
+| `src/lib/media/torrent-name-parse.ts`                         |    17 |       1 |      8 |
 | `src/components/tehnic/meta-items.ts`                         |    15 |       1 |      2 |
 | `src/components/ErrorCard.tsx`                                |    14 |       1 |      3 |
 | `src/lib/system/update-signal.ts`                             |    14 |       2 |      3 |
@@ -851,7 +859,8 @@ manual, deci nu poate fi parțial vechi.
 | `src/lib/services.functions.ts`                               |    12 |       0 |      4 |
 | `src/components/BorderFlowSweep.tsx`                          |    10 |       1 |      6 |
 | `server/plugins/watcher.ts`                                   |    10 |       0 |      0 |
-| `src/lib/utils.ts`                                            |     7 |       1 |     33 |
+| `server/plugins/host-history.ts`                              |     9 |       0 |      0 |
+| `src/lib/utils.ts`                                            |     7 |       1 |     32 |
 | `src/lib/refresh-rate.ts`                                     |     6 |       0 |      1 |
 | `src/lib/watcher/poke.ts`                                     |     6 |       1 |      3 |
 
