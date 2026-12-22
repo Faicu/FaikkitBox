@@ -34,16 +34,17 @@ Construit cu [TanStack Start](https://tanstack.com/start) (React 19 + TanStack R
 
 ## Pagini
 
-| Pagină                         | Acces        |
-| ------------------------------ | ------------ |
-| **Acasă** (`/`)                | Public       |
-| **Descoperă** (`/descopera`)   | Cont aprobat |
-| **Bibliotecă** (`/biblioteca`) | Cont aprobat |
-| **qBittorrent** (`/qbit`)      | Cont aprobat |
-| **Immich** (`/immich`)         | Admin        |
-| **Sistem** (`/sistem`)         | Admin        |
-| **Tehnic** (`/tehnic`)         | Admin        |
-| **Utilizatori** (`/users`)     | Admin        |
+| Pagină                           | Acces        |
+| -------------------------------- | ------------ |
+| **Acasă** (`/`)                  | Public       |
+| **Descoperă** (`/descopera`)     | Cont aprobat |
+| **Bibliotecă** (`/biblioteca`)   | Cont aprobat |
+| **qBittorrent** (`/qbit`)        | Cont aprobat |
+| **Immich** (`/immich`)           | Admin        |
+| **Sistem** (`/sistem`)           | Admin        |
+| **Tehnic** (`/tehnic`)           | Admin        |
+| **Utilizatori** (`/users`)       | Admin        |
+| **Contribuții** (`/contributii`) | Admin        |
 
 **Acasă** — singura pagină accesibilă fără cont. Status live Plex: sesiuni în curs (cu poziția de redare care avansează la secundă și modul real de redare — un video copiat cu sunetul convertit apare ca Direct Stream + „Audio TrueHD → E-AC3”, nu ca transcodare), biblioteci, top vizionate, recent adăugate. Butonul **„Adaugă film/serial”** deschide wizard-ul de adăugare (cont aprobat); adminul are și căutarea manuală pe Filelist. Vizitatorii neautentificați văd butoanele **Înregistrare**/**Autentificare**.
 
@@ -60,6 +61,8 @@ Construit cu [TanStack Start](https://tanstack.com/start) (React 19 + TanStack R
 **Tehnic** — Restart/Update Plex, speedtest (doar pe serverul Ookla Digi București, cu istoric grafic și starea legăturii Ethernet, cu renegociere), **Watcher-ul** (toate sarcinile de fundal, cu starea, istoricul, „Rulează acum” și pauza fiecăreia), starea backup-urilor bazei, abonamentele push, commit-uri, Jurnalul de activitate, **Erori aplicație**, push manual către GitHub.
 
 **Utilizatori** — cereri de aprobare, lista conturilor; drawer-ul unui cont arată contactul, legătura Plex, descărcările inițiate, activitatea Plex, istoricul autentificărilor, și permite **resetarea parolei**.
+
+**Contribuții** — se deschide din Tehnic sau din cardul de pe Acasă. Contribuția lunară a utilizatorilor: progresul lunii față de ținta comună, plățile de confirmat sau respins, starea fiecărui cont (plătit, în așteptare, neplătit, scutit), pragul de la care cineva e socotit utilizator activ (după vizionările din Plex), plăți adăugate de mână (și în numerar) și istoricul. Utilizatorii își declară plata („Am plătit”, și pentru mai multe luni în avans) din cardul de pe Acasă, iar adminul o confirmă. Aplicația nu procesează bani: plata se face prin Revolut sau transfer bancar.
 
 **Restart și Update pentru servicii** — același mecanism pentru Plex, Immich, qBittorrent și Ubuntu (`src/lib/system/service-jobs.ts`): Restart oricând (la qBittorrent plus cache-ul DNS; la Ubuntu doar când sistemul cere repornire), Update doar când chiar există o versiune nouă (Plex pe canalul beta, Immich, pachete Ubuntu), niciodată la qBittorrent. Cer confirmare, rulează în fundal pe server, nu în cererea HTTP, cu ieșirea live în pagină. Immich și Plex se actualizează cu `docker compose` (v2).
 
