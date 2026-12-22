@@ -712,24 +712,8 @@ export const getPlex = createServerFn({ method: "GET" }).handler(async (): Promi
 
     const sessions: PlexSession[] = mapPlexSessions(sessionsMd);
 
-    // Tracking activitate Plex
-    const { trackPlexSessions } = await import("../activity-log");
-    trackPlexSessions(
-      sessions.map((s) => ({
-        user: s.user,
-        title: s.title,
-        grandparentTitle: s.grandparentTitle,
-        ratingKey: s.ratingKey,
-        type: s.type,
-        subtype: s.subtype,
-        player: s.player,
-        viewOffsetMs: s.viewOffsetMs,
-        durationMs: s.durationMs,
-      })),
-    ).catch(() => {});
-
-    // Numele din `media`, doar în răspuns: urmărirea de mai sus și cache-ul
-    // istoricului rămân pe numele din Plex (cheile lor depind de ele).
+    // Numele din `media`, doar în răspuns: cache-ul istoricului rămâne pe
+    // numele din Plex (cheile lui depind de ele).
     const { resolveWatches } = await import("../media/watch-display");
     const shownViews = resolveWatches(history.todayViews);
     return {

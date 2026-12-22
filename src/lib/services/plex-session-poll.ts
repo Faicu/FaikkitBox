@@ -10,8 +10,7 @@ const REQUEST_TIMEOUT_MS = 10_000;
 
 export async function pollPlexSessions(): Promise<void> {
   const token = process.env.PLEX_TOKEN;
-  const base = process.env.PLEX_URL?.replace(/\/$/, "");
-  if (!token || !base) return;
+  if (!token) return;
 
   const { trackPlexSessions } = await import("../activity-log");
   const { recordDeviceSessions } = await import("./device-hdr.server");
@@ -20,6 +19,10 @@ export async function pollPlexSessions(): Promise<void> {
   // dată cât se repetă (runner.ts) — de-asta mesajul e stabil.
   let res: Response;
   try {
+    // PLEX_URL direct; fără el, adresa descoperită prin plex.tv.
+    const base =
+      process.env.PLEX_URL?.replace(/\/$/, "") ||
+      (await (await import("./plex-shared")).discoverPlexUrl(token)).url;
     res = await fetch(`${base}/status/sessions`, {
       headers: { Accept: "application/json", "X-Plex-Token": token },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
