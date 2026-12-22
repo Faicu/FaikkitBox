@@ -23,6 +23,7 @@ import { Meter } from "@/components/Meter";
 import { StatCard } from "@/components/StatCard";
 import { Sparkline } from "@/components/Sparkline";
 import { ErrorCard } from "@/components/ErrorCard";
+import { TempHistory } from "@/components/TempHistory";
 import {
   ServiceHeaderActions,
   ServiceJobOutput,
@@ -224,6 +225,13 @@ function HostPage() {
                 />
               ))}
             </div>
+          </section>
+
+          <section>
+            <SectionTitle icon={<Thermometer className="h-3.5 w-3.5" />}>
+              Istoric temperaturi
+            </SectionTitle>
+            <TempHistory />
           </section>
 
           {data.topProcesses && data.topProcesses.length > 0 && (

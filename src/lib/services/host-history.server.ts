@@ -1,5 +1,6 @@
 // Istoricul paginii Sistem: un punct la 5 s, ultimele 10 minute, doar în
-// memorie (se pierde la repornire, intenționat). Eșantionat în fundal, din
+// memorie (se pierde la repornire, intenționat); temperaturile se salvează și
+// în SQLite (temp-history.server.ts). Eșantionat în fundal, din
 // plugin, ca graficele să fie pline imediat ce se deschide pagina.
 
 import { DISK_MOUNTS, type HostHistoryPoint } from "./host-rates";
@@ -11,6 +12,7 @@ import {
   readMountDevices,
   readNetTotals,
 } from "./host-sensors.server";
+import { recordTempSample } from "./temp-history.server";
 
 const SAMPLE_MS = 5000;
 const KEEP = (10 * 60_000) / SAMPLE_MS;
@@ -66,6 +68,17 @@ async function sample(): Promise<void> {
     }
     points.push(point);
     if (points.length > KEEP) points.splice(0, points.length - KEEP);
+
+    // La urmă: o bază blocată nu are voie să oprească graficele din memorie.
+    const ssdTemps = Object.values(hwmon.nvme).map((d) => d.temp);
+    recordTempSample({
+      ts,
+      cpu: hwmon.cpuTemp,
+      gpu: hwmon.gpu?.temp,
+      ram: hwmon.ramTemp,
+      ssd: ssdTemps.length ? Math.max(...ssdTemps) : undefined,
+      load: point.cpu,
+    });
   }
   prev = { ts, cpu, net, disks: disksByMount };
 }

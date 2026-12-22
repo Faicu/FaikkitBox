@@ -72,6 +72,8 @@ export async function readMountDevices(): Promise<Record<string, string>> {
 
 export interface HwmonReading {
   cpuTemp?: number;
+  // Cel mai cald modul de memorie (senzorul DDR5/DDR4 de pe modul).
+  ramTemp?: number;
   gpu?: { temp?: number; busyPercent?: number };
   // Pe disc întreg (nvme0n1); `max` = pragul de avertizare din firmware.
   nvme: Record<string, { temp: number; max?: number }>;
@@ -100,6 +102,9 @@ export async function readHwmon(): Promise<HwmonReading> {
           temp: milli(await readText(`${dir}/temp1_input`)),
           busyPercent: busy == null ? undefined : Number(busy),
         };
+      } else if (name === "spd5118" || name === "jc42") {
+        const temp = milli(await readText(`${dir}/temp1_input`));
+        if (temp != null) result.ramTemp = Math.max(result.ramTemp ?? temp, temp);
       } else if (name === "nvme") {
         // device → controlerul nvmeN; discul (nvmeNn1) e un subdirector al lui.
         const disk = (await readdir(`${dir}/device`).catch(() => [] as string[])).find((e) =>

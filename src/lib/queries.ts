@@ -6,6 +6,7 @@ import {
   getQbit,
   getHost,
   getHostHistory,
+  getTempHistory,
 } from "./services.functions";
 import { getAdminStatus } from "./auth/admin.functions";
 import { getVersions } from "./system/versions.functions";
@@ -27,6 +28,7 @@ import {
   getUnpushedCommits,
 } from "./github.functions";
 import { getPlexLibraryBrowse, getRecentWatches, getWatchStats } from "./services.functions";
+import type { TempRange } from "./services/temp-history";
 import { REFRESH_MS } from "./refresh-rate";
 import { getNetworkLink } from "./system/network-link.functions";
 import { getDbBackupStatus } from "./system/db-backup.functions";
@@ -114,6 +116,16 @@ export const hostHistoryQuery = queryOptions({
   staleTime: 0,
   ...keepPrev,
 });
+
+// Temperaturile salvate; se scriu o dată pe minut, deci nu are rost mai des.
+export const tempHistoryQuery = (range: TempRange) =>
+  queryOptions({
+    queryKey: ["tempHistory", range],
+    queryFn: () => getTempHistory({ data: range }),
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
+    ...keepPrev,
+  });
 
 // Jurnalul (30 de zile, ~0,5 MB): la puls se cer doar intrările noi (cursorul
 // serverului); lista întreagă la prima citire și din 5 în 5 minute — așa dispar

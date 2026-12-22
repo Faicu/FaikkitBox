@@ -14,6 +14,7 @@ import {
   type HostHistoryPoint,
   type SmartSummary,
 } from "./host-rates";
+import { TEMP_RANGES, type TempRange } from "./temp-history";
 
 export interface HostData {
   status: ServiceStatus;
@@ -376,3 +377,16 @@ export const getHostHistory = createServerFn({ method: "GET" }).handler(
     return hostHistory();
   },
 );
+
+// Temperaturile salvate (maxime pe minut, ultimele 30 de zile).
+export const getTempHistory = createServerFn({ method: "GET" })
+  .validator((range: TempRange) => {
+    if (!Object.hasOwn(TEMP_RANGES, range)) throw new Error("Perioadă necunoscută");
+    return range;
+  })
+  .handler(async ({ data }) => {
+    const { requireAdmin } = await import("../auth/admin.server");
+    await requireAdmin();
+    const { readTempHistory } = await import("./temp-history.server");
+    return readTempHistory(data);
+  });

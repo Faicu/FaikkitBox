@@ -383,6 +383,17 @@ export function getDb(): DatabaseSync {
       window_days INTEGER NOT NULL
     );
 
+    -- Temperaturile serverului: maximele pe minut, 30 de zile
+    -- (services/temp-history.server.ts). ts = începutul minutului, în ms.
+    CREATE TABLE IF NOT EXISTS temp_history (
+      ts INTEGER PRIMARY KEY,
+      cpu REAL,
+      gpu REAL,
+      ram REAL,
+      ssd REAL,
+      load REAL
+    );
+
     -- HDR-ul unui dispozitiv Plex (clientIdentifier): modelul, ultima redare
     -- directă a unui fișier HDR și confirmarea manuală (1/0/NULL).
     CREATE TABLE IF NOT EXISTS device_hdr (
