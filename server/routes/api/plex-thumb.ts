@@ -37,12 +37,9 @@ const THUMB_PATH = /^\/library\/metadata\/\d+\/[a-z]+(\/\d+)?$/;
 // Fundalul de 253 KB iese ~10 KB la 240.
 const THUMB_WIDTHS = new Set([120, 180, 240]);
 
-// Sesiunea se citește DOAR, nu prin getSession(). h3-ul din Nitro (rc.32) e
-// mai nou decât cel din TanStack Start (h3-v2, rc.20), care emite și verifică
-// cookie-ul de login: getSession() vedea cookie-ul ca „sigiliu vechi” și îl
-// rescria în formatul nou, pe care TanStack nu-l mai poate citi — orice
-// poster încărcat în „cine vizionează acum” deloga utilizatorul. Citirea
-// merge în ambele sensuri; scrierea rămâne exclusiv a TanStack (login/logout).
+// Sesiunea se citește DOAR: fără getSession() (ruta n-are context TanStack) și
+// fără să scrie cookie la fiecare poster încărcat. Scrierea rămâne a login-ului
+// și logout-ului.
 async function readSession(event: Parameters<typeof getChunkedCookie>[0]) {
   const config = sessionConfig();
   const sealed = getChunkedCookie(event, config.name);

@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import type { Systeminformation } from "systeminformation";
+import type { cpu as siCpu, osInfo as siOsInfo } from "systeminformation";
 import { cachedAsync, errMsg, type ServiceStatus } from "./shared";
 import {
   DISK_MOUNTS,
@@ -53,8 +53,8 @@ export interface HostData {
 
 // Cache pentru datele statice.
 let staticHostCache: {
-  osInfo: Systeminformation.OsData;
-  cpu: Systeminformation.CpuData;
+  osInfo: Awaited<ReturnType<typeof siOsInfo>>;
+  cpu: Awaited<ReturnType<typeof siCpu>>;
 } | null = null;
 
 // Citirile recente ale contoarelor per disc (/proc/diskstats), pentru viteza

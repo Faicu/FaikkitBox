@@ -1,5 +1,6 @@
 import type { StatementSync } from "node:sqlite";
-import { setResponseStatus, useSession } from "@tanstack/react-start/server";
+import { appendResponseHeader, getRequest, setResponseStatus } from "@tanstack/react-start/server";
+import { H3Event, useSession } from "h3";
 
 import { FORBIDDEN_MESSAGE, UNAUTHORIZED_MESSAGE } from "./unauthorized";
 
@@ -13,7 +14,8 @@ export type AdminSession = {
 };
 
 // Pentru rutele Nitro brute (server/routes/api/*), care nu pot folosi
-// getSession() — aceeași configurație de cookie, nu una duplicată.
+// getSession() (n-au context TanStack) — aceeași configurație de cookie, nu una
+// duplicată.
 export function sessionConfig() {
   const password = process.env.SESSION_SECRET;
   if (!password || password.length < 32) {
@@ -32,10 +34,47 @@ export function sessionConfig() {
   };
 }
 
+// TanStack Start nu mai are sesiuni proprii, deci folosim cele din h3 (același
+// h3 ca Nitro, deci un singur format de cookie în toată aplicația). h3 lucrează
+// pe un H3Event: facem unul peste cererea curentă și mutăm cookie-urile scrise
+// de el în răspunsul TanStack. Unul singur per cerere, ca un al doilea
+// getSession() să vadă ce a scris primul.
+const sessionEvents = new WeakMap<Request, H3Event>();
+
+function flushSessionHeaders(event: H3Event) {
+  const cookies = event.res.headers.getSetCookie();
+  if (cookies.length > 0) appendResponseHeader("set-cookie", cookies);
+  const vary = event.res.headers.get("vary");
+  if (vary) appendResponseHeader("vary", vary);
+  event.res.headers.delete("set-cookie");
+  event.res.headers.delete("vary");
+}
+
 export async function getSession() {
+  const request = getRequest();
+  let event = sessionEvents.get(request);
+  if (!event) {
+    event = new H3Event(request);
+    sessionEvents.set(request, event);
+  }
+  const h3Event = event;
   // Helper server-side, nu React Hook.
   // eslint-disable-next-line react-hooks/rules-of-hooks
-  return useSession<AdminSession>(sessionConfig());
+  const session = await useSession<AdminSession>(h3Event, sessionConfig());
+  flushSessionHeaders(h3Event);
+  return {
+    get data() {
+      return session.data;
+    },
+    async update(data: Partial<AdminSession>) {
+      await session.update(data);
+      flushSessionHeaders(h3Event);
+    },
+    async clear() {
+      await session.clear();
+      flushSessionHeaders(h3Event);
+    },
+  };
 }
 
 // Contul din cookie mai există și mai e aprobat? Cookie-ul semnat ține 7 zile,
