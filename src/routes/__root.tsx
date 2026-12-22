@@ -56,10 +56,13 @@ function NotFoundComponent() {
 
 // TanStack Router tipează `error` ca `unknown` (orice poate fi aruncat).
 function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
-  withoutClientCapture(() => console.error(error));
-  const message = error instanceof Error ? error.message : String(error);
-  const stack = error instanceof Error ? error.stack : undefined;
-  logClientError({ data: { message, stack } }).catch(() => {});
+  // O singură raportare per eroare, nu la fiecare re-randare.
+  useEffect(() => {
+    withoutClientCapture(() => console.error(error));
+    const message = error instanceof Error ? error.message : String(error);
+    const stack = error instanceof Error ? error.stack : undefined;
+    logClientError({ data: { message, stack } }).catch(() => {});
+  }, [error]);
   const router = useRouter();
 
   return (
