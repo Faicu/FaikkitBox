@@ -112,7 +112,14 @@ export function PlexAutofillButton({
             Deschide-l de aici
           </a>
           {" · "}
-          <button type="button" onClick={() => setPin(null)} className="hover:underline">
+          <button
+            type="button"
+            onClick={() => {
+              popup?.close();
+              setPin(null);
+            }}
+            className="hover:underline"
+          >
             Renunță
           </button>
         </p>

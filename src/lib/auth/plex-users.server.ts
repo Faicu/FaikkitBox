@@ -44,11 +44,12 @@ function parsePlexUsersXml(xml: string): PlexAccountEntry[] {
   return entries;
 }
 
-async function getPlexAccounts(): Promise<PlexAccountEntry[]> {
+// null = lista n-a putut fi citită (diferit de „contul nu are acces”).
+async function getPlexAccounts(): Promise<PlexAccountEntry[] | null> {
   if (cache && cache.expiresAt > Date.now()) return cache.entries;
 
   const token = process.env.PLEX_TOKEN;
-  if (!token) return [];
+  if (!token) return null;
 
   try {
     const xml = await fetchText(
@@ -61,15 +62,19 @@ async function getPlexAccounts(): Promise<PlexAccountEntry[]> {
     return entries;
   } catch (e) {
     console.warn("[plex-users] Nu am putut obține lista de conturi Plex:", e);
-    return cache?.entries ?? [];
+    return cache?.entries ?? null;
   }
 }
+
+export const PLEX_UNAVAILABLE_ERROR =
+  "Nu am putut verifica accesul la Plex. Reîncearcă peste câteva minute.";
 
 export async function matchPlexAccount(
   username: string,
   email: string,
-): Promise<PlexAccountEntry | null> {
+): Promise<PlexAccountEntry | null | "unavailable"> {
   const accounts = await getPlexAccounts();
+  if (!accounts) return "unavailable";
   const uname = username.trim().toLowerCase();
   const mail = email.trim().toLowerCase();
   return (

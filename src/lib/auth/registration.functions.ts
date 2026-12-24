@@ -45,8 +45,9 @@ export const registerUser = createServerFn({ method: "POST" })
     const invalid = validateNewAccount(db, username, email);
     if (invalid) return { ok: false, error: invalid };
 
-    const { matchPlexAccount } = await import("./plex-users.server");
+    const { matchPlexAccount, PLEX_UNAVAILABLE_ERROR } = await import("./plex-users.server");
     const plexMatch = await matchPlexAccount(username, email);
+    if (plexMatch === "unavailable") return { ok: false, error: PLEX_UNAVAILABLE_ERROR };
     if (!plexMatch) {
       return {
         ok: false,

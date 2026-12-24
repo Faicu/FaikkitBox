@@ -39,8 +39,9 @@ export const checkPlexLookup = createServerFn({ method: "POST" })
 
     // Aceeași condiție ca la înregistrare: contul trebuie să aibă acces la
     // bibliotecă, altfel completarea ar duce la o cerere respinsă.
-    const { matchPlexAccount } = await import("./plex-users.server");
+    const { matchPlexAccount, PLEX_UNAVAILABLE_ERROR } = await import("./plex-users.server");
     const match = await matchPlexAccount(profile.username, profile.email);
+    if (match === "unavailable") return { status: "failed", error: PLEX_UNAVAILABLE_ERROR };
     if (!match) {
       return {
         status: "failed",
