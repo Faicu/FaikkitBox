@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import {
   UserPlus,
   Lock,
@@ -16,6 +16,7 @@ import {
 import { toast } from "sonner";
 
 import { PageShell } from "@/components/PageShell";
+import { PlexAutofillButton } from "@/components/PlexAutofillButton";
 import { registerUser } from "@/lib/auth/registration.functions";
 
 export const Route = createFileRoute("/register")({
@@ -31,6 +32,11 @@ function RegisterPage() {
   const [pass, setPass] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [done, setDone] = useState(false);
+
+  const fillFromPlex = useCallback((account: { username: string; email: string }) => {
+    setUsername(account.username);
+    setEmail(account.email);
+  }, []);
 
   const m = useMutation({
     mutationFn: () => register({ data: { username, password: pass, email, phone } }),
@@ -86,6 +92,8 @@ function RegisterPage() {
         }}
         className="space-y-4 rounded-2xl glass-card p-5 shadow-sm"
       >
+        <PlexAutofillButton onFound={fillFromPlex} />
+
         <div className="space-y-1.5">
           <label className="text-xs font-medium text-muted-foreground">Utilizator</label>
           <div className="relative">
