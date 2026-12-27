@@ -42,6 +42,13 @@ export function TitleDetailDrawer({
     null,
   );
 
+  // Închis din afară (după o ștergere) nu trece prin onOpenChange: alegerea ar
+  // rămâne pe un rând șters și redeschiderea titlului ar da eroare.
+  if (mediaId == null && (openEpisode || openVersion)) {
+    setOpenEpisode(null);
+    setOpenVersion(null);
+  }
+
   // Serialul rămâne titlul de bază; un episod deschis devine subiectul. Fără
   // titlu de bază (șters), episodul nu mai are context.
   const openEpisodeId = openEpisode?.showId === mediaId ? openEpisode.episodeId : null;
