@@ -1,5 +1,5 @@
 import { getDb } from "../db";
-import { qbitLogin, qbitPostForm, qbitTorrentRootPath } from "../qbit-client";
+import { qbitCompletedAt, qbitLogin, qbitPostForm, qbitTorrentRootPath } from "../qbit-client";
 import { qbitEnv } from "../qbit-config";
 import {
   refreshPlexLibraryAndEmptyTrash,
@@ -10,6 +10,8 @@ import {
   forgetReplacedTorrent,
   listReplacedTorrents,
   listDueDeletions,
+  postponeReplacedTorrent,
+  DELETE_DELAY_HOURS,
   scheduledDeletion,
   torrentLabel,
   usernameOf,
@@ -168,8 +170,22 @@ async function deleteReplacedTorrents(
   if (queued.length === 0) return;
   const { finalizingHashes } = await import("./download-tracker");
   const { isUnregistered } = await import("../services/qbit-tracker-check");
+  const { url, user, pass } = qbitEnv();
+  // Înlocuit cât încă se descărca: termenul pus atunci nu știa când se termină,
+  // deci fereastra de hit and run se socotește din nou.
   const ready = await Promise.all(
-    queued.map((r) => r.due || isUnregistered(r.torrentHash).catch(() => false)),
+    queued.map(async (r) => {
+      let keepUntil: number | null = null;
+      if (r.due) {
+        const done = await qbitCompletedAt(url, r.torrentHash, user ?? "", pass ?? "");
+        const until = done == null ? 0 : done + DELETE_DELAY_HOURS * 3600_000;
+        if (until <= nowMs) return true;
+        keepUntil = until;
+      }
+      if (await isUnregistered(r.torrentHash).catch(() => false)) return true;
+      if (keepUntil != null) postponeReplacedTorrent(r.torrentHash, keepUntil);
+      return false;
+    }),
   );
 
   const removed: Array<{ label: string; early: boolean }> = [];

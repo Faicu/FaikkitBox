@@ -120,6 +120,24 @@ export async function qbitContentPath(
   }
 }
 
+// Când s-a terminat descărcarea (ms); null = neterminată sau necunoscută.
+export async function qbitCompletedAt(
+  url: string,
+  hash: string,
+  user: string,
+  pass: string,
+): Promise<number | null> {
+  try {
+    const res = await qbitGet(url, `/api/v2/torrents/info?hashes=${hash}`, user, pass);
+    if (!res.ok) return null;
+    const info = (await res.json()) as Array<{ completion_on?: number }>;
+    const seconds = info[0]?.completion_on ?? 0;
+    return seconds > 0 ? seconds * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
 // Rădăcina unui torrent pe disc — ce dispare la ștergere. Diferă de
 // content_path la un fișier unic în folder propriu („Film-GRUP/Film-GRUP.mkv”),
 // unde ștergerea după content_path lăsa folderul gol. Rădăcina = primul segment

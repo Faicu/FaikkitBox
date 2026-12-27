@@ -167,6 +167,12 @@ export function replacedTorrentsOfShow(showId: number): ReplacedTorrent[] {
     .all(showId) as unknown as ReplacedTorrent[];
 }
 
+export function postponeReplacedTorrent(torrentHash: string, untilMs: number): void {
+  getDb()
+    .prepare("UPDATE replaced_torrents SET delete_after = ? WHERE torrent_hash = ?")
+    .run(sqliteTime(untilMs), torrentHash);
+}
+
 export function forgetReplacedTorrent(torrentHash: string): void {
   getDb().prepare("DELETE FROM replaced_torrents WHERE torrent_hash = ?").run(torrentHash);
 }
