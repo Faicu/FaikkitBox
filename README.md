@@ -163,7 +163,7 @@ Detectarea:
 
 **În Bibliotecă**, versiunile unui film stau pe un singur rând; în detalii alegi versiunea (calitate și mărime) și o ștergi separat.
 
-**La seriale există o singură calitate.** Un pachet de un singur sezon ia locul episoadelor descărcate separat — din wizard după o confirmare care le listează, din urmărire automat, cu notificare push: când Plex vede copia lor din pachet, rândurile trec pe pachet, iar torrentele vechi se șterg după 48h de la descărcare, sau pe loc dacă sunt „unregistered” pe tracker (tabela `replaced_torrents`, sarcina „Ștergeri programate”). Pachetele adăugate manual nu șterg nimic.
+**La seriale există o singură calitate.** Un pachet de un singur sezon ia locul episoadelor descărcate separat — din wizard după o confirmare care le listează, din urmărire automat, cu notificare push: când Plex vede copia lor din pachet, rândurile trec pe pachet, iar torrentele vechi se șterg după 48h de la descărcare, sau pe loc dacă sunt „unregistered” pe tracker (tabela `replaced_torrents`, sarcina „Ștergeri programate”). Până atunci apar în fișa serialului, sub „Se șterg (înlocuite de pachet)”, iar adminul le poate șterge cu „Șterge acum”. Pachetele adăugate manual nu șterg nimic.
 
 **Un film deținut se poate urmări** la o calitate pe care n-o ai.
 

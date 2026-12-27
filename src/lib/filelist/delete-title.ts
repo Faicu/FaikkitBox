@@ -135,6 +135,28 @@ export async function runDueDeletions(
   return { deleted, errors };
 }
 
+// „Șterge acum” din fișa serialului — doar torrente aflate deja la înlocuite.
+export async function deleteReplacedNow(torrentHash: string, by: string): Promise<void> {
+  const queued = listReplacedTorrents().find((r) => r.torrentHash === torrentHash);
+  if (!queued) throw new Error("Torrentul nu mai e programat pentru ștergere");
+  const { finalizingHashes } = await import("./download-tracker");
+  if (finalizingHashes().has(torrentHash)) {
+    throw new Error("Descărcarea tocmai se finalizează — încearcă peste un minut");
+  }
+  if (getDb().prepare("SELECT 1 FROM media WHERE torrent_hash = ?").get(torrentHash)) {
+    forgetReplacedTorrent(torrentHash);
+    throw new Error("Torrentul e din nou în bibliotecă — nu l-am șters");
+  }
+  await deleteTorrentNow({ torrent_hash: torrentHash, media_type: "episode", imdb_id: null });
+  forgetReplacedTorrent(torrentHash);
+  const { logActivity } = await import("../activity-log");
+  await logActivity(
+    "title_delete",
+    `Șters pe loc, înlocuit de pachetul de sezon: ${queued.label} (de ${by})`,
+    { torrentHash, action: "deleted_replaced", user: by },
+  );
+}
+
 // Torrentele de episod înlocuite de un pachet de sezon: se șterg după fereastra
 // de hit and run, sau pe loc dacă trackerul nu le mai are.
 async function deleteReplacedTorrents(

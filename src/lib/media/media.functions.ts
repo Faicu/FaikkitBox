@@ -238,3 +238,17 @@ export const getWantedMovieDetail = createServerFn({ method: "GET" })
     if (!detail) return null;
     return { ...detail, canManage: isAdminOrOwner(session, detail.requestedByUserId) };
   });
+
+export const deleteReplacedTorrentNow = createServerFn({ method: "POST" })
+  .validator((data: { torrentHash: string }) => data)
+  .handler(async ({ data }): Promise<{ ok: boolean; error?: string }> => {
+    const { requireAdmin } = await import("../auth/admin.server");
+    const session = await requireAdmin();
+    try {
+      const { deleteReplacedNow } = await import("../filelist/delete-title");
+      await deleteReplacedNow(data.torrentHash, session.data.username ?? "admin");
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+  });

@@ -35,11 +35,11 @@ vi.mock("../plex-refresh", () => ({
 vi.mock("../activity-log", () => ({ logActivity: async () => {} }));
 
 const { getDb } = await import("../db");
-const { runDueDeletions } = await import("./delete-title");
+const { runDueDeletions, deleteReplacedNow } = await import("./delete-title");
 
 const queue = (hash: string, after: string) =>
   getDb()
-    .prepare("INSERT INTO replaced_torrents VALUES (?, ?, datetime('now', ?))")
+    .prepare("INSERT INTO replaced_torrents VALUES (?, ?, datetime('now', ?), NULL)")
     .run(hash, hash, after);
 const left = () => getDb().prepare("SELECT torrent_hash FROM replaced_torrents ORDER BY 1").all();
 
@@ -69,6 +69,15 @@ describe("torrentele înlocuite de un pachet", () => {
     queue("old", "-1 minutes");
     await runDueDeletions();
     expect(deletedFromQbit).toEqual(["old"]);
+    expect(left()).toEqual([]);
+  });
+
+  it("„Șterge acum”: doar ce e la înlocuite, chiar și sub 48h", async () => {
+    queue("kept", "+10 hours");
+    await expect(deleteReplacedNow("altul", "admin")).rejects.toThrow();
+    expect(deletedFromQbit).toEqual([]);
+    await deleteReplacedNow("kept", "admin");
+    expect(deletedFromQbit).toEqual(["kept"]);
     expect(left()).toEqual([]);
   });
 });

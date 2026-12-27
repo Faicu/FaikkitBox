@@ -116,17 +116,22 @@ export function listDueDeletions(
 const sqliteTime = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
 
 // Se cheamă cât torrentul mai are rândul lui: termenul se citește din el.
-export function queueReplacedTorrent(torrentHash: string, label: string, nowMs = Date.now()) {
+export function queueReplacedTorrent(
+  torrentHash: string,
+  label: string,
+  showId: number | null,
+  nowMs = Date.now(),
+) {
   const delay = deleteDelay(torrentHash, nowMs);
   const after = !delay
     ? sqliteTime(nowMs)
     : (delay.until ?? sqliteTime(nowMs + DELETE_DELAY_HOURS * 3600_000));
   getDb()
     .prepare(
-      `INSERT OR REPLACE INTO replaced_torrents (torrent_hash, label, delete_after)
-       VALUES (?, ?, ?)`,
+      `INSERT OR REPLACE INTO replaced_torrents (torrent_hash, label, delete_after, show_id)
+       VALUES (?, ?, ?, ?)`,
     )
-    .run(torrentHash, label, after);
+    .run(torrentHash, label, after, showId);
   return after;
 }
 
@@ -144,6 +149,22 @@ export function listReplacedTorrents(
     due: number;
   }>;
   return rows.map((r) => ({ ...r, due: !!r.due }));
+}
+
+export interface ReplacedTorrent {
+  torrentHash: string;
+  label: string;
+  // Formatul SQLite, UTC.
+  deleteAfter: string;
+}
+
+export function replacedTorrentsOfShow(showId: number): ReplacedTorrent[] {
+  return getDb()
+    .prepare(
+      `SELECT torrent_hash AS torrentHash, label, delete_after AS deleteAfter
+         FROM replaced_torrents WHERE show_id = ? ORDER BY label`,
+    )
+    .all(showId) as unknown as ReplacedTorrent[];
 }
 
 export function forgetReplacedTorrent(torrentHash: string): void {

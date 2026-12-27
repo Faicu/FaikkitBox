@@ -930,7 +930,7 @@ async function replaceWithPack(
 ): Promise<string> {
   const { torrentDisplay } = await import("./torrent-display");
   const label = torrentDisplay(old.torrent_hash)?.label ?? old.torrent_name ?? "episod";
-  const after = queueReplacedTorrent(old.torrent_hash, label);
+  const after = queueReplacedTorrent(old.torrent_hash, label, pack.parent_id);
   const when =
     sqliteUtcMs(after) <= Date.now() ? "se șterge acum" : `se șterge la ${formatDeleteTime(after)}`;
   const sub = episodeSubtitleState(pack, pack.season!, old.episode);

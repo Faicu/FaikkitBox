@@ -7,6 +7,7 @@ import { Drawer, DrawerContent, DrawerHeader } from "@/components/ui/drawer";
 import { getPlexTitleDetail } from "@/lib/services.functions";
 import { AudienceCard } from "./AudienceCard";
 import { EpisodeList } from "./EpisodeList";
+import { ReplacedTorrents } from "./ReplacedTorrents";
 import { ShowWatchCard } from "./ShowWatchCard";
 import { TechDetails } from "./TechDetails";
 import { TitleActions, type TitleDeleteRequest } from "./TitleActions";
@@ -168,6 +169,13 @@ export function TitleDetailDrawer({
                     key={`episodes-${d.mediaId}`}
                     episodes={d.episodes}
                     onOpen={(episodeId) => setOpenEpisode({ showId: mediaId!, episodeId })}
+                  />
+
+                  <ReplacedTorrents
+                    key={`replaced-${d.mediaId}`}
+                    items={d.replaced}
+                    canDelete={d.canDeleteImmediately}
+                    onDeleted={invalidateAfterMutation}
                   />
                 </>
               )}

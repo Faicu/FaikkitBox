@@ -115,6 +115,8 @@ export interface PlexTitleDetail {
   imdbId: string | null;
   // La 'tv_show': episoadele deținute, în ordine, pentru lista pe sezoane.
   episodes: ShowEpisodeEntry[];
+  // La 'tv_show': torrentele de episod înlocuite de un pachet, încă neșterse.
+  replaced: Array<{ torrentHash: string; label: string; deleteAfter: string }>;
   // La filme: toate calitățile (inclusiv cea afișată), cea mai nouă prima;
   // goală când e una singură.
   versions: Array<{ mediaId: number; quality: string; status: MediaStatus; sizeBytes: number }>;
@@ -466,6 +468,10 @@ async function buildDetailFromMediaRow(
     addedByUsername = u?.username ?? null;
   }
 
+  const replaced = isShow
+    ? (await import("../media/scheduled-delete")).replacedTorrentsOfShow(row.id)
+    : [];
+
   return {
     mediaId: row.id,
     ratingKey: row.plex_rating_key,
@@ -510,6 +516,7 @@ async function buildDetailFromMediaRow(
     secondaryTitle: secondaryTitle(row.title, row.original_title, row.english_title),
     imdbId: row.imdb_id,
     episodes,
+    replaced,
     versions,
     tvStatus: row.tv_status,
     autoDownload: !!row.auto_download,

@@ -411,7 +411,8 @@ export function getDb(): DatabaseSync {
     CREATE TABLE IF NOT EXISTS replaced_torrents (
       torrent_hash TEXT PRIMARY KEY,
       label TEXT NOT NULL,
-      delete_after TEXT NOT NULL
+      delete_after TEXT NOT NULL,
+      show_id INTEGER
     );
   `);
 
@@ -470,7 +471,7 @@ function runCleanups(database: DatabaseSync): void {
 // Versiunea curentă a schemei. O bază nouă primește direct schema de mai sus;
 // migrările v1–v52 au fost scoase pe 3 nov 2026, după ce producția și toate
 // backup-urile trecuseră de ele (sunt în istoricul git al fișierului).
-const SCHEMA_VERSION = 56;
+const SCHEMA_VERSION = 57;
 
 function applyCleanups(database: DatabaseSync): void {
   const row = database.prepare("PRAGMA user_version").get() as { user_version: number };
@@ -517,5 +518,16 @@ function applyCleanups(database: DatabaseSync): void {
     database.exec("ALTER TABLE media ADD COLUMN source_url TEXT");
     console.log("[db] Migrare v56: coloana media.source_url");
     database.exec("PRAGMA user_version = 56");
+  }
+
+  if (version < 57) {
+    // v57: serialul torrentului înlocuit, ca programarea să apară în fișa lui.
+    // Tabela poate fi abia creată de schema de mai sus, deja cu coloana.
+    const columns = database.prepare("PRAGMA table_info(replaced_torrents)").all();
+    if (!columns.some((c) => c.name === "show_id")) {
+      database.exec("ALTER TABLE replaced_torrents ADD COLUMN show_id INTEGER");
+    }
+    console.log("[db] Migrare v57: coloana replaced_torrents.show_id");
+    database.exec("PRAGMA user_version = 57");
   }
 }
