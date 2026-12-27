@@ -40,6 +40,7 @@ export function BibliotecaList({
     mediaId: number;
     title: string;
     isSeasonPack: boolean;
+    versionLabel: string | null;
     isCancel: boolean;
     delay: { until: string | null } | null;
     canDeleteImmediately: boolean;
@@ -68,7 +69,7 @@ export function BibliotecaList({
   // `immediate` — doar adminul, ștergerea pe loc chiar înainte de termen.
   async function confirmDeleteTitleAction(immediate = false) {
     if (!confirmDeleteTitle) return;
-    const { mediaId, isCancel } = confirmDeleteTitle;
+    const { mediaId, isCancel, versionLabel } = confirmDeleteTitle;
     const res = await deleteEntryFn({ data: { mediaId, immediate } });
     setConfirmDeleteTitle(null);
     if (!res.ok) {
@@ -92,7 +93,9 @@ export function BibliotecaList({
     toast.success(
       isCancel
         ? "Descărcare anulată — fișiere + qBittorrent"
-        : "Titlu șters complet — fișiere + qBittorrent + Plex",
+        : versionLabel
+          ? `Versiunea ${versionLabel} ștearsă — fișiere + qBittorrent + Plex`
+          : "Titlu șters complet — fișiere + qBittorrent + Plex",
     );
   }
 
@@ -156,6 +159,14 @@ export function BibliotecaList({
               : addedDate(item.addedAt)}
           </span>
         </span>
+        {item.versions.map((quality, i) => (
+          <span
+            key={i}
+            className="shrink-0 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-400"
+          >
+            {quality}
+          </span>
+        ))}
         {isShow && item.autoDownload && (
           <span
             title="Urmărit — episoadele noi se descarcă automat"
@@ -289,13 +300,19 @@ export function BibliotecaList({
                   </p>
                 ))}
               <p className="whitespace-pre-line text-sm text-muted-foreground">
-                {confirmDeleteTitle.isCancel
-                  ? confirmDeleteTitle.isSeasonPack
-                    ? `Acest episod face parte dintr-un pachet de sezon — anularea elimină TOT pachetul (toate episoadele lui), din jurnal, din qBittorrent și fișierele descărcate parțial de pe disk.\n\n${confirmDeleteTitle.title}`
-                    : `Anulezi descărcarea titlului? Torrentul și fișierele descărcate parțial vor fi șterse din qBittorrent și de pe disk.\n\n${confirmDeleteTitle.title}`
-                  : confirmDeleteTitle.isSeasonPack
-                    ? `Acest episod face parte dintr-un pachet de sezon — ștergerea elimină TOT pachetul (toate episoadele lui), din jurnal, din qBittorrent și de pe disk, apoi rescanează Plex.\n\n${confirmDeleteTitle.title}`
-                    : `Ștergi titlul din jurnal, din qBittorrent și fișierele de pe disk, apoi rescanezi Plex?\n\n${confirmDeleteTitle.title}`}
+                {confirmDeleteTitle.versionLabel
+                  ? `${
+                      confirmDeleteTitle.isCancel
+                        ? `Anulezi descărcarea versiunii ${confirmDeleteTitle.versionLabel}? Torrentul și fișierele descărcate parțial vor fi șterse.`
+                        : `Ștergi versiunea ${confirmDeleteTitle.versionLabel} din qBittorrent și de pe disk, apoi rescanezi Plex?`
+                    } Celelalte versiuni rămân.\n\n${confirmDeleteTitle.title}`
+                  : confirmDeleteTitle.isCancel
+                    ? confirmDeleteTitle.isSeasonPack
+                      ? `Acest episod face parte dintr-un pachet de sezon — anularea elimină TOT pachetul (toate episoadele lui), din jurnal, din qBittorrent și fișierele descărcate parțial de pe disk.\n\n${confirmDeleteTitle.title}`
+                      : `Anulezi descărcarea titlului? Torrentul și fișierele descărcate parțial vor fi șterse din qBittorrent și de pe disk.\n\n${confirmDeleteTitle.title}`
+                    : confirmDeleteTitle.isSeasonPack
+                      ? `Acest episod face parte dintr-un pachet de sezon — ștergerea elimină TOT pachetul (toate episoadele lui), din jurnal, din qBittorrent și de pe disk, apoi rescanează Plex.\n\n${confirmDeleteTitle.title}`
+                      : `Ștergi titlul din jurnal, din qBittorrent și fișierele de pe disk, apoi rescanezi Plex?\n\n${confirmDeleteTitle.title}`}
               </p>
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:space-x-2">
                 <button

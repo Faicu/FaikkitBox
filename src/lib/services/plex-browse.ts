@@ -6,7 +6,9 @@
 // ---------------------------------------------------------------------------
 
 import { createServerFn } from "@tanstack/react-start";
+import { versionQuality } from "../media/torrent-quality";
 import {
+  groupMovieVersions,
   fetchQbitProgress,
   getOwnerViewedAtByRatingKey,
   myPlexIdentity,
@@ -17,11 +19,15 @@ import {
   type MediaStatus,
 } from "./plex-browse-shared";
 
-// Un rând = un film SAU un serial întreg; episoadele se văd doar în drawer.
+// Un rând = un film (cu toate calitățile lui) SAU un serial întreg; versiunile
+// și episoadele se văd doar în drawer.
 // (Lista per episod, grupată în client, arăta un serial de mai multe ori.)
 export interface PlexBrowseItem {
-  // id-ul rândului din `media` (la seriale, rândul 'tv_show').
+  // id-ul rândului din `media` (la seriale, rândul 'tv_show'; la filme,
+  // versiunea cea mai nouă).
   mediaId: number;
+  // Calitățile unui film cu mai multe versiuni; altfel goală.
+  versions: string[];
   ratingKey: string | null;
   title: string;
   type: "movie" | "tv_show";
@@ -72,6 +78,9 @@ interface MediaBrowseRow {
   added_at: string;
   torrent_hash: string | null;
   completed_at: string | null;
+  tmdb_id: number | null;
+  quality: string | null;
+  torrent_name: string | null;
   auto_download: number;
   delete_requested_at: string | null;
   delete_scheduled_at: string | null;
@@ -106,7 +115,7 @@ export const getPlexLibraryBrowse = createServerFn({ method: "GET" }).handler(
           `SELECT m.id, m.parent_id, m.plex_rating_key, m.media_type, m.title, m.original_title,
                   m.season, m.episode, m.poster_path, m.plex_added_at, m.added_at,
                   m.torrent_hash, m.completed_at, m.auto_download, m.delete_requested_at,
-                  m.delete_scheduled_at
+                  m.delete_scheduled_at, m.tmdb_id, m.quality, m.torrent_name
            FROM media m
            WHERE (
                    m.media_type IN ('movie', 'episode')
@@ -122,7 +131,6 @@ export const getPlexLibraryBrowse = createServerFn({ method: "GET" }).handler(
 
       // Episoadele alimentează agregatele serialului; indexate pe parent_id și
       // pentru „cine a văzut” (Plex ține evidența per episod).
-      const byId = new Map(rows.map((r) => [r.id, r]));
       const episodesByParent = new Map<number, MediaBrowseRow[]>();
       for (const r of rows) {
         if (r.media_type !== "episode" || r.parent_id == null) continue;
@@ -132,18 +140,27 @@ export const getPlexLibraryBrowse = createServerFn({ method: "GET" }).handler(
       }
 
       const items: PlexBrowseItem[] = [];
+      // Indexate după versiunea cea mai nouă (rândurile vin ordonate).
+      const versionsById = new Map(
+        groupMovieVersions(rows.filter((r) => r.media_type === "movie")).map((g) => [g[0].id, g]),
+      );
       for (const r of rows) {
         if (r.media_type === "episode") continue;
         if (r.media_type === "movie") {
+          const versions = versionsById.get(r.id);
+          if (!versions) continue;
+          // Insigna arată versiunea încă pe drum, ca progresul să se vadă.
+          const pendingVersion = versions.find((v) => rowStatus(v) !== "in_library");
           items.push({
             mediaId: r.id,
+            versions: versions.length > 1 ? versions.map(versionQuality) : [],
             ratingKey: r.plex_rating_key,
             title: r.title,
             type: "movie",
             show: null,
             originalTitle: r.original_title,
             thumbUrl: r.poster_path,
-            addedAt: rowAddedAt(r),
+            addedAt: Math.max(...versions.map(rowAddedAt)),
             watchedByMe: false,
             watchedCount: 0,
             episodeCount: 0,
@@ -151,11 +168,11 @@ export const getPlexLibraryBrowse = createServerFn({ method: "GET" }).handler(
             watchedEpisodes: 0,
             downloadingCount: 0,
             autoDownload: false,
-            status: rowStatus(r),
+            status: rowStatus(pendingVersion ?? r),
             progress: null,
             dlspeed: null,
             eta: null,
-            deleteScheduled: rowDeleteScheduled(r),
+            deleteScheduled: earliestDeleteScheduled(versions),
           });
           continue;
         }
@@ -164,6 +181,7 @@ export const getPlexLibraryBrowse = createServerFn({ method: "GET" }).handler(
         const pending = episodes.filter((e) => rowStatus(e) !== "in_library");
         items.push({
           mediaId: r.id,
+          versions: [],
           ratingKey: null,
           // La seriale, `title` e deja titlul serialului.
           title: "",
@@ -191,18 +209,19 @@ export const getPlexLibraryBrowse = createServerFn({ method: "GET" }).handler(
       }
       items.sort((a, b) => b.addedAt - a.addedAt);
 
+      // Rândurile din spatele unui item: episoadele serialului sau versiunile
+      // filmului.
+      const unitsFor = (it: PlexBrowseItem): MediaBrowseRow[] =>
+        (it.type === "tv_show" ? episodesByParent : versionsById).get(it.mediaId) ?? [];
+
       // O singură cerere qBittorrent pentru toate titlurile în descărcare; la
       // un serial, procentul e media episoadelor lui.
       const hashesByMediaId = new Map<number, string[]>();
       for (const item of items) {
-        const source =
-          item.type === "tv_show"
-            ? (episodesByParent.get(item.mediaId) ?? [])
-            : [byId.get(item.mediaId)!];
         const hashes = [
           ...new Set(
-            source
-              .filter((r) => r && !r.plex_rating_key && r.torrent_hash)
+            unitsFor(item)
+              .filter((r) => !r.plex_rating_key && r.torrent_hash)
               .map((r) => r.torrent_hash!),
           ),
         ];
@@ -237,9 +256,7 @@ export const getPlexLibraryBrowse = createServerFn({ method: "GET" }).handler(
       const { getAllPlexWatchedIndexes, isItemWatched } = await import("./plex");
       const allWatchedIndexes = await getAllPlexWatchedIndexes();
 
-      // Potrivirea e per episod; la un serial, „văzut de N” = măcar un episod.
-      const unitsFor = (it: PlexBrowseItem): MediaBrowseRow[] =>
-        it.type === "tv_show" ? (episodesByParent.get(it.mediaId) ?? []) : [byId.get(it.mediaId)!];
+      // Potrivirea e per rând; „văzut de N” = măcar un episod sau o versiune.
       const matchOf = (r: MediaBrowseRow) => {
         const titleForMatch = r.original_title || r.title;
         return {
@@ -252,7 +269,7 @@ export const getPlexLibraryBrowse = createServerFn({ method: "GET" }).handler(
       };
 
       const withWatched = items.map((it) => {
-        const units = unitsFor(it).filter(Boolean);
+        const units = unitsFor(it);
         const matches = units.map(matchOf);
         let watchedCount = 0;
         let watchedByMe = false;
@@ -273,9 +290,8 @@ export const getPlexLibraryBrowse = createServerFn({ method: "GET" }).handler(
       const ratingKeysByItem = new Map(
         withWatched.map((it) => [
           it.mediaId,
-          unitsFor(it)
-            .filter((r) => r?.plex_rating_key)
-            .map((r) => r.plex_rating_key!),
+          // Versiunile unui film împart de obicei același ratingKey.
+          [...new Set(unitsFor(it).flatMap((r) => r.plex_rating_key ?? []))],
         ]),
       );
       // Doar titlurile încă nevăzute integral — cheile merg într-un singur URL

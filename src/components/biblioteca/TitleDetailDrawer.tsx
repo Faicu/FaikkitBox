@@ -35,15 +35,26 @@ export function TitleDetailDrawer({
     null,
   );
 
+  // Calitatea aleasă la un film cu mai multe versiuni — perechea, ca mai sus.
+  const [openVersion, setOpenVersion] = useState<{ titleId: number; versionId: number } | null>(
+    null,
+  );
+
   // Serialul rămâne titlul de bază; un episod deschis devine subiectul. Fără
   // titlu de bază (șters), episodul nu mai are context.
   const openEpisodeId = openEpisode?.showId === mediaId ? openEpisode.episodeId : null;
-  const activeId = mediaId == null ? null : (openEpisodeId ?? mediaId);
+  const versionId = openVersion?.titleId === mediaId ? openVersion.versionId : null;
+  const activeId = mediaId == null ? null : (openEpisodeId ?? versionId ?? mediaId);
 
   const detail = useQuery({
     queryKey: ["plexTitleDetail", activeId],
     queryFn: () => getPlexTitleDetail({ data: { mediaId: activeId! } }),
     enabled: !!activeId,
+    // La schimbarea versiunii, fișa veche rămâne până vine cealaltă.
+    placeholderData: (prev) =>
+      prev?.status === "ok" && prev.detail.versions.some((v) => v.mediaId === activeId)
+        ? prev
+        : undefined,
     // Progres live cât titlul se descarcă sau așteaptă indexarea; se oprește la
     // "in_library". La seriale, pulsul rapid doar cât măcar un episod are un
     // procent care urcă — un episod blocat definitiv ținea altfel pulsul de
@@ -64,10 +75,9 @@ export function TitleDetailDrawer({
 
   function invalidateAfterMutation() {
     queryClient.invalidateQueries({ queryKey: ["plexLibraryBrowse"] });
-    // Ambele niveluri: o schimbare pe episod se vede și în lista serialului.
-    for (const id of new Set([mediaId, activeId])) {
-      if (id) queryClient.invalidateQueries({ queryKey: ["plexTitleDetail", id] });
-    }
+    // Toate fișele: o schimbare pe episod sau pe o versiune se vede și în
+    // lista serialului, respectiv la celelalte versiuni.
+    queryClient.invalidateQueries({ queryKey: ["plexTitleDetail"] });
   }
 
   return (
@@ -76,6 +86,7 @@ export function TitleDetailDrawer({
       onOpenChange={(o) => {
         if (o) return;
         setOpenEpisode(null);
+        setOpenVersion(null);
         onClose();
       }}
     >
@@ -102,6 +113,28 @@ export function TitleDetailDrawer({
           )}
           {d && (
             <>
+              {d.versions.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {d.versions.map((v) => (
+                    <button
+                      key={v.mediaId}
+                      type="button"
+                      aria-pressed={v.mediaId === d.mediaId}
+                      onClick={() => setOpenVersion({ titleId: mediaId!, versionId: v.mediaId })}
+                      className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                        v.mediaId === d.mediaId
+                          ? "border-primary bg-primary/15 text-primary"
+                          : "border-border bg-muted/40 text-muted-foreground hover:bg-muted/60"
+                      }`}
+                    >
+                      {v.quality}
+                      {v.status === "downloading" && " · se descarcă"}
+                      {v.status === "processing" && " · se procesează"}
+                    </button>
+                  ))}
+                </div>
+              )}
+
               {/* Cadrul episodului, în partea care se derulează — în antetul fix
                   ocupa prea mult. */}
               {d.type === "episode" && d.stillUrl && (

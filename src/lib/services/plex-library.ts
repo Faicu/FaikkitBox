@@ -216,6 +216,13 @@ export function versionLinkFromItem(
   torrentName: string | null,
 ): PlexItemLink | null {
   if (!item.ratingKey) return null;
+  // Item-ul poate exista deja cu altă calitate, iar fișierul nostru să nu fie
+  // încă scanat: legat acum, rândul ar lua calitatea celeilalte versiuni.
+  const files = (item.Media ?? []).flatMap((m) => (m.Part ?? []).map((part) => part.file));
+  const needle = contentPath?.replace(/\/$/, "");
+  if (needle && files.some(Boolean)) {
+    if (!files.some((f) => f === needle || f?.startsWith(`${needle}/`))) return null;
+  }
   const ours = plexMediaForPath(item, contentPath, torrentName);
   return {
     ratingKey: String(item.ratingKey),
@@ -227,9 +234,9 @@ export function versionLinkFromItem(
 }
 
 // ratingKey-ul, calitatea și durata unui film din Plex, după ID-ul TMDB.
-// `contentPath` (din qBittorrent) identifică versiunea NOASTRĂ; fără potrivire,
-// legarea se face oricum, dar calitatea rămâne null — mai bine lipsă decât a
-// altei versiuni.
+// `contentPath` (din qBittorrent) identifică versiunea NOASTRĂ: dacă Plex nu o
+// are încă, null (se reia). Fără cale, legarea se face oricum, iar calitatea
+// rămâne null când sunt mai multe versiuni.
 export async function findPlexMovieLink(
   movie: PlexLookup,
   contentPath: string | null = null,

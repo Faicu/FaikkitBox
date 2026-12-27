@@ -6,6 +6,7 @@ import {
   plexMediaForPath,
   type PlexMedia,
 } from "./plex-shared";
+import { versionLinkFromItem } from "./plex-library";
 
 // Datele sunt cele întoarse chiar de Plex pentru „Avatar: Foc și cenușă" și
 // „The Housemaid" — cazurile care au scos la iveală ambele defecte reparate:
@@ -120,5 +121,26 @@ describe("plexMediaForPath", () => {
 
   it("cu o singură versiune, aia e a noastră fără nicio potrivire", () => {
     expect(plexMediaForPath({ Media: [V1080_SDR] }, null, null)).toBe(V1080_SDR);
+  });
+});
+
+// A doua calitate a unui film: item-ul există deja, fișierul nou încă nu.
+describe("versionLinkFromItem", () => {
+  const oldFile = { videoResolution: "1080", Part: [{ file: "/media/Filme/Vechi.mkv" }] };
+  const newFile = { videoResolution: "4k", Part: [{ file: "/media/Filme/Nou/Nou.mkv" }] };
+
+  it("nu leagă cât Plex nu are fișierul nostru", () => {
+    const item = { ratingKey: "1", Media: [oldFile] };
+    expect(versionLinkFromItem(item, "/media/Filme/Nou", "Nou")).toBeNull();
+  });
+
+  it("după scanare, ia calitatea versiunii noastre", () => {
+    const item = { ratingKey: "1", Media: [oldFile, newFile] };
+    expect(versionLinkFromItem(item, "/media/Filme/Nou", "Nou")?.quality).toBe("4K");
+  });
+
+  it("fără cale din qBittorrent leagă ca înainte", () => {
+    const item = { ratingKey: "1", Media: [oldFile] };
+    expect(versionLinkFromItem(item, null, null)?.quality).toBe("1080p");
   });
 });

@@ -12,6 +12,8 @@ export interface TitleDeleteRequest {
   mediaId: number;
   title: string;
   isSeasonPack: boolean;
+  // Calitatea ștearsă, la un film cu mai multe versiuni; altfel null.
+  versionLabel: string | null;
   isCancel: boolean;
   // Ștergerea doar se programează: până la `until` (SQLite, UTC), sau
   // până la 48 h după finalizare dacă `until` e null.
@@ -38,6 +40,8 @@ export function TitleActions({
   const correctFn = useServerFn(correctSubtitleForMedia);
   const deleteSubtitleFn = useServerFn(deleteSubtitleForMedia);
 
+  const versionLabel = d.versions.find((v) => v.mediaId === d.mediaId)?.quality ?? null;
+
   const requestDelete = (
     info: Pick<
       TitleDeleteRequest,
@@ -48,6 +52,7 @@ export function TitleActions({
       mediaId: d.mediaId,
       title: d.type === "movie" ? d.title : (d.show ?? d.title),
       isSeasonPack: d.isSeasonPack,
+      versionLabel,
       ...info,
     });
 
@@ -147,7 +152,7 @@ export function TitleActions({
                 className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/40 py-2 text-xs font-medium text-red-400 hover:bg-red-500/10 transition-colors"
               >
                 <XCircle className="h-3.5 w-3.5" />
-                Anulare
+                {versionLabel ? `Anulează versiunea ${versionLabel}` : "Anulare"}
               </button>
             )
           ) : (
@@ -194,7 +199,7 @@ export function TitleActions({
                   className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/40 py-2 text-xs font-medium text-red-400 hover:bg-red-500/10 transition-colors"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  Șterge titlul complet
+                  {versionLabel ? `Șterge versiunea ${versionLabel}` : "Șterge titlul complet"}
                 </button>
               )}
             </>

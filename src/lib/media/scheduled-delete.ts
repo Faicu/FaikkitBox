@@ -10,7 +10,7 @@
 
 import { sqliteUtcMs } from "../format";
 import { getDb } from "../db";
-import { torrentDisplay } from "./torrent-display";
+import { torrentVersionLabel } from "./torrent-display";
 
 export const DELETE_DELAY_HOURS = 48;
 
@@ -113,7 +113,7 @@ export function listDueDeletions(
 
 // Eticheta din torrent-display.ts, cu rezervă pentru torrentele fără rând.
 export function torrentLabel(torrentHash: string): string {
-  return torrentDisplay(torrentHash)?.label ?? "titlu necunoscut";
+  return torrentVersionLabel(torrentHash) ?? "titlu necunoscut";
 }
 
 export function usernameOf(userId: number | null): string | null {

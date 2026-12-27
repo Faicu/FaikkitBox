@@ -8,6 +8,7 @@ import { SUBTITLE_RETRY_DAYS as RETRY_DAYS } from "../filelist/subtitle-outcomes
 import type { FileSubtitleReport } from "../filelist/subtitle-outcomes";
 import { sqliteUtcMs } from "../format";
 import { seasonEpisodeLabel, secondaryTitle } from "../media/title-label";
+import { versionQuality } from "../media/torrent-quality";
 import {
   fetchQbitProgress,
   getOwnerViewedAtByRatingKey,
@@ -114,6 +115,9 @@ export interface PlexTitleDetail {
   imdbId: string | null;
   // La 'tv_show': episoadele deținute, în ordine, pentru lista pe sezoane.
   episodes: ShowEpisodeEntry[];
+  // La filme: toate calitățile (inclusiv cea afișată), cea mai nouă prima;
+  // goală când e una singură.
+  versions: Array<{ mediaId: number; quality: string; status: MediaStatus }>;
   // La 'tv_show': starea urmăririi.
   tvStatus: string | null;
   autoDownload: boolean;
@@ -288,6 +292,36 @@ async function buildDetailFromMediaRow(
       }>)
     : [];
 
+  // Celelalte calități ale aceluiași film.
+  const versionRows =
+    row.media_type === "movie" && row.tmdb_id != null
+      ? (db
+          .prepare(
+            `SELECT id, quality, torrent_name, plex_rating_key, completed_at FROM media
+              WHERE media_type = 'movie' AND tmdb_id = ?
+                AND (torrent_hash IS NOT NULL OR plex_rating_key IS NOT NULL)
+              ORDER BY COALESCE(plex_added_at, CAST(strftime('%s', added_at) AS INTEGER)) DESC`,
+          )
+          .all(row.tmdb_id) as unknown as Array<{
+          id: number;
+          quality: string | null;
+          torrent_name: string | null;
+          plex_rating_key: string | null;
+          completed_at: string | null;
+        }>)
+      : [];
+  const versions =
+    versionRows.length > 1
+      ? versionRows.map((v) => ({
+          mediaId: v.id,
+          quality: versionQuality(v),
+          status: rowStatus(v),
+        }))
+      : [];
+  // „Văzut” e al filmului, nu al unei versiuni.
+  const ratingKey =
+    row.plex_rating_key ?? versionRows.find((v) => v.plex_rating_key)?.plex_rating_key ?? null;
+
   const { getAllPlexWatchedIndexes, getWatchedAt } = await import("./plex");
   const titleForMatch = row.original_title || row.title;
   const allWatchedIndexes = await getAllPlexWatchedIndexes();
@@ -301,7 +335,7 @@ async function buildDetailFromMediaRow(
       }))
     : [
         {
-          ratingKey: row.plex_rating_key,
+          ratingKey,
           title: titleForMatch,
           show: isEpisode ? titleForMatch : null,
           season: row.season,
@@ -330,9 +364,9 @@ async function buildDetailFromMediaRow(
     });
   }
 
-  if (!isShow && row.plex_rating_key && !watchedByAll.some((w) => w.username === myHistoryName)) {
-    const ownerViewedAt = await getOwnerViewedAtByRatingKey(myPlexUsername, [row.plex_rating_key]);
-    const lastViewedAt = ownerViewedAt.get(row.plex_rating_key);
+  if (!isShow && ratingKey && !watchedByAll.some((w) => w.username === myHistoryName)) {
+    const ownerViewedAt = await getOwnerViewedAtByRatingKey(myPlexUsername, [ratingKey]);
+    const lastViewedAt = ownerViewedAt.get(ratingKey);
     if (lastViewedAt != null && myHistoryName) {
       watchedByAll.push({ username: myHistoryName, viewedAt: lastViewedAt });
     }
@@ -474,6 +508,7 @@ async function buildDetailFromMediaRow(
     secondaryTitle: secondaryTitle(row.title, row.original_title, row.english_title),
     imdbId: row.imdb_id,
     episodes,
+    versions,
     tvStatus: row.tv_status,
     autoDownload: !!row.auto_download,
     autoDownloadQuality: row.auto_download_quality,

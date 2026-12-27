@@ -100,3 +100,18 @@ export function rowStatus(r: {
 }): MediaStatus {
   return r.plex_rating_key ? "in_library" : r.completed_at ? "processing" : "downloading";
 }
+
+// Versiunile unui film (același TMDB) într-un singur grup, în ordinea primită;
+// fără TMDB, fiecare rând e grupul lui.
+export function groupMovieVersions<T extends { id: number; tmdb_id: number | null }>(
+  rows: T[],
+): T[][] {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const key = row.tmdb_id != null ? `tmdb:${row.tmdb_id}` : `id:${row.id}`;
+    const group = groups.get(key);
+    if (group) group.push(row);
+    else groups.set(key, [row]);
+  }
+  return [...groups.values()];
+}

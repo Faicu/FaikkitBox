@@ -23,3 +23,12 @@ export function detectTorrentQuality(name: string): TorrentQualityLabel {
   if (/\b720p\b/.test(n)) return "720p";
   return "SD";
 }
+
+// Eticheta unei versiuni din `media`: calitatea citită din Plex, iar până la
+// legare cea din numele lansării.
+export function versionQuality(row: {
+  quality: string | null;
+  torrent_name: string | null;
+}): string {
+  return row.quality ?? detectTorrentQuality(row.torrent_name ?? "");
+}

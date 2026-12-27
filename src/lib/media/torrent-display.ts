@@ -3,6 +3,7 @@
 
 import { getDb } from "../db";
 import { mediaLabel } from "./title-label";
+import { versionQuality } from "./torrent-quality";
 
 export interface TorrentDisplay {
   label: string;
@@ -46,4 +47,21 @@ export function torrentDisplay(torrentHash: string): TorrentDisplay | null {
     title: row.title,
     posterPath: row.poster_path,
   };
+}
+
+// Ca `label`, plus calitatea când filmul are mai multe versiuni — altfel
+// ștergerile și subtitrările lor arată identic în jurnal.
+export function torrentVersionLabel(torrentHash: string): string | null {
+  const display = torrentDisplay(torrentHash);
+  if (!display) return null;
+  const row = getDb()
+    .prepare(
+      `SELECT quality, torrent_name FROM media m
+        WHERE torrent_hash = ? AND media_type = 'movie'
+          AND EXISTS (SELECT 1 FROM media o
+                       WHERE o.media_type = 'movie' AND o.tmdb_id = m.tmdb_id AND o.id != m.id
+                         AND (o.torrent_hash IS NOT NULL OR o.plex_rating_key IS NOT NULL))`,
+    )
+    .get(torrentHash) as { quality: string | null; torrent_name: string | null } | undefined;
+  return row ? `${display.label} [${versionQuality(row)}]` : display.label;
 }

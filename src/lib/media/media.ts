@@ -169,11 +169,13 @@ export async function searchLibraryTitlesCore(query: string): Promise<LibraryTit
   const q = query.trim();
   if (q.length < 2) return [];
   const db = getDb();
+  // Versiunile aceluiași film sunt un singur rezultat.
   const rows = db
     .prepare(
       `SELECT id, media_type, tmdb_id, imdb_id, title, original_title, literal_title, year, poster_path, tv_status
          FROM media
          WHERE parent_id IS NULL AND media_type IN ('movie', 'tv_show') AND title LIKE ?
+         GROUP BY media_type, COALESCE(tmdb_id, -id)
          ORDER BY title LIMIT 20`,
     )
     .all(`%${q}%`) as Array<{
@@ -715,16 +717,13 @@ async function contentPathForTorrent(torrentHash: string): Promise<string | null
   return qbitContentPath(url, torrentHash, user, pass);
 }
 
-// Ce știe Plex despre versiunea NOASTRĂ a unui rând legat. Calea din
-// qBittorrent se cere doar când item-ul are mai multe versiuni.
+// Ce știe Plex despre versiunea NOASTRĂ a unui rând legat.
 async function versionLinkForRow(
   item: PlexMetadataItem,
   row: { torrent_hash: string | null; torrent_name: string | null },
 ): Promise<PlexItemLink | null> {
   const { versionLinkFromItem } = await import("../services/plex-library");
-  const hasVersions = (item.Media ?? []).length > 1;
-  const contentPath =
-    hasVersions && row.torrent_hash ? await contentPathForTorrent(row.torrent_hash) : null;
+  const contentPath = row.torrent_hash ? await contentPathForTorrent(row.torrent_hash) : null;
   return versionLinkFromItem(item, contentPath, row.torrent_name);
 }
 

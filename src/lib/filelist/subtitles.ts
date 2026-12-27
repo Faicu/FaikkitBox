@@ -36,7 +36,7 @@ import {
   type SubtitleRejectionReport,
 } from "./subtitle-outcomes";
 import { buildTorrentDisplayName, searchImdbIdByReleaseName } from "../tmdb/tmdb-title-lookup";
-import { torrentDisplay } from "../media/torrent-display";
+import { torrentVersionLabel } from "../media/torrent-display";
 import {
   isSampleFile,
   MEDIA_EXTENSIONS,
@@ -161,7 +161,7 @@ export async function ensureRomanianSubtitle(
   const imdbId: string | null = params.imdbId ?? imdbLookup?.imdbId ?? null;
   // Numele din `media`, ca în restul jurnalului; TMDB doar fără rând.
   const displayTitle =
-    torrentDisplay(torrentHash)?.label ??
+    torrentVersionLabel(torrentHash) ??
     (await buildTorrentDisplayName(torrentName, imdbId).catch(() => torrentName));
   if (!files.length || !savePath) {
     return item(
