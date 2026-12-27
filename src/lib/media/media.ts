@@ -1031,9 +1031,10 @@ export async function resolveSeasonPackPlexLinks(torrentHash: string): Promise<b
 
   // Un pachet de un singur sezon ia locul episoadelor descărcate separat —
   // doar după ce Plex vede copia lor din pachet.
-  // Doar cele pornite din wizard: acolo ștergerea a fost confirmată.
+  // Din wizard (confirmat acolo) sau din urmărire (automat, anunțat prin push);
+  // cele adăugate manual nu șterg nimic.
   const replaceable =
-    covered.length === 1 && row.added_via === "wizard"
+    covered.length === 1 && (row.added_via === "wizard" || row.added_via === "auto")
       ? singleEpisodeTorrents(row, torrentHash)
       : [];
   let inPack: Map<number, PlexItemLink> | null = null;
@@ -1154,6 +1155,8 @@ export async function resolveSeasonPackPlexLinks(torrentHash: string): Promise<b
       "title_delete",
       `Înlocuite de pachetul de sezon: ${replaced.join(", ")} — torrentele separate se șterg`,
       { torrentHash, action: "replaced" },
+      // Automat: nimeni n-a confirmat, deci anunțăm.
+      row.added_via === "auto" ? { title: "♻️ Episoade înlocuite", url: "/biblioteca" } : undefined,
     );
     const { pokeWatcher } = await import("../watcher/poke");
     pokeWatcher("scheduled-delete");

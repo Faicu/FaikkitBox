@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { PlexItemLink } from "../services/plex-library";
+import { logActivity } from "../activity-log";
 
 // Bază SQLite reală și temporară, ca în unfinished-torrents.test.ts: calea se
 // setează ÎNAINTE de orice import al lui db.ts, altfel getDb() ar deschide
@@ -352,10 +353,13 @@ describe("pachet peste episoade descărcate separat", () => {
     expect(queued).toEqual([{ torrent_hash: "single" }]);
   });
 
-  it("un pachet pornit de urmărire nu șterge nimic", async () => {
+  it.each([
+    ["auto", "packhash"],
+    ["manual", "single"],
+  ])("pachet %s: episodul separat ajunge pe %s", async (via, expected) => {
     const parent = insertShow();
     insertPack({ parentId: parent });
-    db.prepare("UPDATE media SET added_via = 'auto' WHERE torrent_hash = ?").run(HASH);
+    db.prepare("UPDATE media SET added_via = ? WHERE torrent_hash = ?").run(via, HASH);
     const id = insertEpisode({ parentId: parent, episode: 1, plexKey: "rk-1", hash: "single" });
     db.prepare("UPDATE media SET torrent_name = 'Severance.S02E01' WHERE id = ?").run(id);
     plexHas([1, 2]);
@@ -363,6 +367,8 @@ describe("pachet peste episoade descărcate separat", () => {
 
     await media.resolveSeasonPackPlexLinks(HASH);
 
-    expect(episodeRows().find((r) => r.id === id)?.torrent_hash).toBe("single");
+    expect(episodeRows().find((r) => r.id === id)?.torrent_hash).toBe(expected);
+    const pushed = vi.mocked(logActivity).mock.calls.some((c) => c[3]?.title);
+    expect(pushed).toBe(via === "auto");
   });
 });
