@@ -117,7 +117,7 @@ export interface PlexTitleDetail {
   episodes: ShowEpisodeEntry[];
   // La filme: toate calitățile (inclusiv cea afișată), cea mai nouă prima;
   // goală când e una singură.
-  versions: Array<{ mediaId: number; quality: string; status: MediaStatus }>;
+  versions: Array<{ mediaId: number; quality: string; status: MediaStatus; sizeBytes: number }>;
   // La 'tv_show': starea urmăririi.
   tvStatus: string | null;
   autoDownload: boolean;
@@ -297,7 +297,7 @@ async function buildDetailFromMediaRow(
     row.media_type === "movie" && row.tmdb_id != null
       ? (db
           .prepare(
-            `SELECT id, quality, torrent_name, plex_rating_key, completed_at FROM media
+            `SELECT id, quality, torrent_name, plex_rating_key, completed_at, size FROM media
               WHERE media_type = 'movie' AND tmdb_id = ?
                 AND (torrent_hash IS NOT NULL OR plex_rating_key IS NOT NULL)
               ORDER BY COALESCE(plex_added_at, CAST(strftime('%s', added_at) AS INTEGER)) DESC`,
@@ -308,6 +308,7 @@ async function buildDetailFromMediaRow(
           torrent_name: string | null;
           plex_rating_key: string | null;
           completed_at: string | null;
+          size: number;
         }>)
       : [];
   const versions =
@@ -316,6 +317,7 @@ async function buildDetailFromMediaRow(
           mediaId: v.id,
           quality: versionQuality(v),
           status: rowStatus(v),
+          sizeBytes: v.size,
         }))
       : [];
   // „Văzut” e al filmului, nu al unei versiuni.

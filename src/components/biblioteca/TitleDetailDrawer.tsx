@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 
+import { formatBytes } from "@/lib/format";
 import { Drawer, DrawerContent, DrawerHeader } from "@/components/ui/drawer";
 import { getPlexTitleDetail } from "@/lib/services.functions";
 import { AudienceCard } from "./AudienceCard";
@@ -128,6 +129,7 @@ export function TitleDetailDrawer({
                       }`}
                     >
                       {v.quality}
+                      {v.sizeBytes > 0 && ` · ${formatBytes(v.sizeBytes)}`}
                       {v.status === "downloading" && " · se descarcă"}
                       {v.status === "processing" && " · se procesează"}
                     </button>

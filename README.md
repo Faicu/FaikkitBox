@@ -29,6 +29,7 @@ Construit cu [TanStack Start](https://tanstack.com/start) (React 19 + TanStack R
 - [Instalare și dezvoltare](#instalare-și-dezvoltare)
 - [Deploy](#deploy)
 - [Note tehnice pentru dezvoltare](#note-tehnice-pentru-dezvoltare)
+- [Plan de viitor](#plan-de-viitor)
 
 ---
 
@@ -137,7 +138,7 @@ Orchestrarea descărcării (upload qBittorrent, scriere în `media`, notificări
 Biblioteca Plex e în română („Imperiul Mafiei” pentru _MobLand_), deci potrivirea pe titlu lega în tăcere alt titlu (_You_ → _Younger_, _Dune_ 1984 în loc de 2021). Două mecanisme:
 
 1. **ID-ul IMDb în numele fișierului** (`plex-id-hint.ts`) — la finalul descărcării, fișierele video (și subtitrările cu același nume) sunt redenumite prin qBittorrent cu ` {imdb-tt…}` înainte de extensie, ca agentul Plex să ia titlul direct după ID (fără el: „S.W.A.T. Exiles” → „S.W.A.T.” 2017). Prin API, nu pe disc, ca torrentul să rămână complet pentru seed.
-2. **Căutarea în Plex după TMDB** — `findItem` (`src/lib/services/plex-library.ts`) primește un `PlexLookup { tmdbId, titles }` și alege item-ul după `tmdb://` din Guid-urile Plex (`includeGuids=1` e obligatoriu). Titlurile sunt doar termeni de căutare; fără `tmdb_id`, doar potrivire exactă.
+2. **Căutarea în Plex după TMDB** — `findItems` (`src/lib/services/plex-library.ts`) primește un `PlexLookup { tmdbId, titles }` și alege item-ul după `tmdb://` din Guid-urile Plex (`includeGuids=1` e obligatoriu). Titlurile sunt doar termeni de căutare; fără `tmdb_id`, doar potrivire exactă.
 
 ### Detaliile se țin singure la zi
 
@@ -159,6 +160,8 @@ Detectarea:
 1. **Unicitate** — indexul unic pe `plex_rating_key` e restrâns la episoade (v27); altfel al doilea rând nu se putea lega și rămânea „se procesează” pe veci.
 2. **Care versiune e a mea** — aleasă după calea fișierului (`plexMediaForPath`), din `content_path` al qBittorrent, singurul care coincide exact cu `Part.file`. Nesigur → calitatea rămâne `null`.
 3. **Data** — `addedAt` e al item-ului; se scrie doar la o singură versiune, altfel sortarea cade pe `added_at`.
+
+**În Bibliotecă**, versiunile unui film stau pe un singur rând; în detalii alegi versiunea (calitate și mărime) și o ștergi separat.
 
 **În wizard**, `qualityDirection` compară cu cea mai bună calitate deținută: cu 4K HDR + 720p în bibliotecă, un 1080p e downgrade.
 
@@ -519,3 +522,10 @@ Sarcinile Watcher-ului (`src/lib/watcher/tasks.ts`) n-au request context — fol
 ### Workflow obligatoriu
 
 Vezi `CLAUDE.md` — orice modificare de cod e urmată de secvența din [Deploy](#deploy) (stop → build → chown → commit → start). Push-ul rămâne manual, din Tehnic.
+
+---
+
+## Plan de viitor
+
+- **Calități multiple la seriale.** Deocamdată un episod sau un pachet de sezon are o singură calitate; la filme se pot avea mai multe.
+- **Pachet de sezon peste episoade deja deținute.** Episoadele vechi rămân legate de torrentul lor, iar copiile din pachet ocupă spațiu fără să apară în aplicație. Variantă de rezolvare: din pachet nu se descarcă episoadele deja deținute.
