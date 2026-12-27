@@ -371,4 +371,43 @@ describe("pachet peste episoade descărcate separat", () => {
     const pushed = vi.mocked(logActivity).mock.calls.some((c) => c[3]?.title);
     expect(pushed).toBe(via === "auto");
   });
+
+  const singleEpisode = (parent: number) => {
+    const id = insertEpisode({ parentId: parent, episode: 1, plexKey: "rk-1", hash: "single" });
+    db.prepare("UPDATE media SET torrent_name = 'Severance.S02E01' WHERE id = ?").run(id);
+    return id;
+  };
+
+  it("un pachet programat la ștergere nu înlocuiește și își păstrează programarea", async () => {
+    const parent = insertShow();
+    insertPack({ parentId: parent });
+    db.prepare(
+      `UPDATE media SET added_via = 'wizard', delete_requested_at = datetime('now'),
+              delete_scheduled_at = datetime('now', '+1 day') WHERE torrent_hash = ?`,
+    ).run(HASH);
+    const id = singleEpisode(parent);
+    plexHas([1, 2]);
+    tmdbAired(2);
+
+    await media.resolveSeasonPackPlexLinks(HASH);
+
+    const rows = episodeRows();
+    expect(rows.find((r) => r.id === id)?.torrent_hash).toBe("single");
+    const packRows = db
+      .prepare("SELECT delete_requested_at AS d FROM media WHERE torrent_hash = ?")
+      .all(HASH) as Array<{ d: string | null }>;
+    expect(packRows.map((r) => !!r.d)).toEqual([true]);
+  });
+
+  it("fără niciun episod propriu, pachetul nu rămâne fără rând", async () => {
+    const parent = insertShow();
+    insertPack({ parentId: parent, completedAgo: "-5 hours" });
+    singleEpisode(parent);
+    db.prepare("UPDATE media SET added_via = 'manual' WHERE torrent_hash = ?").run(HASH);
+    plexHas([1]);
+    tmdbAired(1);
+
+    expect(await media.resolveSeasonPackPlexLinks(HASH)).toBe(false);
+    expect(packRow()).toBeDefined();
+  });
 });
