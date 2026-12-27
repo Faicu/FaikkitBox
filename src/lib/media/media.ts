@@ -3,6 +3,7 @@
 
 import { sqliteUtcMs } from "../format";
 import { getDb } from "../db";
+import { detectTorrentQuality } from "./torrent-quality";
 import { DELETE_DELAY_HOURS } from "./scheduled-delete";
 // Doar tipuri: `import type` nu trage modulele Plex în graf.
 import type {
@@ -322,7 +323,27 @@ export function upsertMediaEntry(input: UpsertMediaEntryInput): number {
       input.addedVia,
       input.requestedByUserId ?? null,
     );
+  if (input.mediaType === "movie" && input.tmdbId && input.torrentHash) {
+    settleMovieWatch(input.tmdbId, detectTorrentQuality(input.torrentName ?? ""));
+  }
   return Number(res.lastInsertRowid);
+}
+
+// Un film urmărit și descărcat pe alt drum (wizard, manual): la calitatea
+// așteptată urmărirea se stinge, iar rezerva deja luată nu se mai descarcă a
+// doua oară. La altă calitate așteptarea continuă.
+function settleMovieWatch(tmdbId: number, quality: string): void {
+  const db = getDb();
+  const wanted = `media_type = 'movie' AND tmdb_id = ? AND auto_download = 1
+    AND torrent_hash IS NULL AND plex_rating_key IS NULL`;
+  db.prepare(`DELETE FROM media WHERE ${wanted} AND auto_download_quality = ?`).run(
+    tmdbId,
+    quality,
+  );
+  db.prepare(
+    `UPDATE media SET auto_download_fallback_quality = NULL, watch_fallback_seen = NULL
+      WHERE ${wanted} AND auto_download_fallback_quality = ?`,
+  ).run(tmdbId, quality);
 }
 
 // ---------------------------------------------------------------------------

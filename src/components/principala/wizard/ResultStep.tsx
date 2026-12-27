@@ -176,6 +176,28 @@ export function ResultStep({
     });
   }
 
+  // Un film urmărit rămâne urmărit și când apare un torrent sau există deja la
+  // altă calitate.
+  const wantedBanner = wantedEntry && (
+    <div className="space-y-2 rounded-xl bg-violet-500/10 p-3">
+      <div className="flex items-center gap-2 text-sm text-violet-300">
+        <Orb state="searching" px={16} />
+        Se așteaptă la {wantedEntry.quality} — se verifică din 12 în 12 ore.
+      </div>
+      {/* Oprirea: doar proprietarul sau un admin. */}
+      {wantedEntry.canManage && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => onToggleWatch(false)}
+          className="rounded-lg border border-border px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted/60 disabled:opacity-40"
+        >
+          Oprește urmărirea
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <div className="animate-in fade-in slide-in-from-right-2 duration-200 space-y-4">
       <PosterHero
@@ -294,6 +316,8 @@ export function ResultStep({
             {plexQualities.length > 0 ? ` — ${plexQualities.join(", ")}` : ""}
           </div>
 
+          {wantedBanner}
+
           {/* Selectorul rămâne: singurul motiv să stai aici e altă variantă
             decât cea din Plex. */}
           <QualitySelector quality={quality} onChange={setQuality} />
@@ -354,27 +378,7 @@ export function ResultStep({
         </>
       ) : (
         <>
-          {/* Deasupra selectorului: un film urmărit rămâne urmărit și când
-              apare un torrent — vrei și bannerul, și butonul. */}
-          {wantedEntry && (
-            <div className="space-y-2 rounded-xl bg-violet-500/10 p-3">
-              <div className="flex items-center gap-2 text-sm text-violet-300">
-                <Orb state="searching" px={16} />
-                Se așteaptă la {wantedEntry.quality} — se verifică din 12 în 12 ore.
-              </div>
-              {/* Oprirea: doar proprietarul sau un admin. */}
-              {wantedEntry.canManage && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => onToggleWatch(false)}
-                  className="rounded-lg border border-border px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted/60 disabled:opacity-40"
-                >
-                  Oprește urmărirea
-                </button>
-              )}
-            </div>
-          )}
+          {wantedBanner}
 
           <QualitySelector quality={quality} onChange={setQuality} />
 

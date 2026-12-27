@@ -141,7 +141,8 @@ async function requireMovieWatchOwner(where: { tmdbId: number } | { mediaId: num
   const row = (
     "tmdbId" in where
       ? db.prepare(
-          "SELECT requested_by_user_id FROM media WHERE tmdb_id = ? AND media_type = 'movie'",
+          `SELECT requested_by_user_id FROM media WHERE tmdb_id = ? AND media_type = 'movie'
+            ORDER BY torrent_hash IS NULL AND plex_rating_key IS NULL DESC`,
         )
       : db.prepare("SELECT requested_by_user_id FROM media WHERE id = ? AND media_type = 'movie'")
   ).get("tmdbId" in where ? where.tmdbId : where.mediaId) as

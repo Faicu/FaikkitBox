@@ -335,3 +335,20 @@ describe("verificările wizard-ului", () => {
     expect(eps.map((e) => e.num)).toEqual([1, 2, 3, 4]);
   });
 });
+
+describe("findPlexMovieLink — versiuni neunite de Plex", () => {
+  it("alege item-ul care are fișierul nostru, nu primul", async () => {
+    const version = (ratingKey: string, file: string) => ({
+      ...movie(ratingKey, "Film", 7),
+      Media: [{ videoResolution: "1080", Part: [{ file, duration: 1000 }] }],
+    });
+    const first = version("1", "/m/a.mkv");
+    const second = version("2", "/m/b.mkv");
+    searchReturns("Film", 1, [first, second]);
+    routes.set("/library/metadata/1", container([first]));
+    routes.set("/library/metadata/2", container([second]));
+
+    const link = await plex.findPlexMovieLink({ tmdbId: 7, titles: ["Film"] }, "/m/b.mkv");
+    expect(link?.ratingKey).toBe("2");
+  });
+});

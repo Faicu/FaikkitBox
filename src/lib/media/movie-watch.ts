@@ -388,7 +388,8 @@ export async function setMovieWatchCore(input: SetMovieWatchInput): Promise<void
   const existing = db
     .prepare(
       `SELECT id, torrent_hash, plex_rating_key FROM media
-        WHERE tmdb_id = ? AND media_type = 'movie'`,
+        WHERE tmdb_id = ? AND media_type = 'movie'
+        ORDER BY torrent_hash IS NULL AND plex_rating_key IS NULL DESC`,
     )
     .get(input.tmdbId) as
     { id: number; torrent_hash: string | null; plex_rating_key: string | null } | undefined;

@@ -70,41 +70,39 @@ function matchesLookup(item: PlexMetadataItem, lookup: PlexLookup): boolean {
   );
 }
 
-// Item-ul Plex al unui titlu: prin căutare, apoi în lista completă a secțiunii
-// (căutarea nu găsește mereu după titlul original — „Élite” vs „Elita”).
-// `includeGuids=1` e obligatoriu pentru `Guid`.
-async function findItem(
+// Item-urile Plex ale unui titlu (mai multe când Plex n-a unit versiunile unui
+// film): prin căutare, apoi în lista completă a secțiunii (căutarea nu găsește
+// mereu după titlul original — „Élite” vs „Elita”). `includeGuids=1` e
+// obligatoriu pentru `Guid`.
+async function findItems(
   url: string,
   headers: Record<string, string>,
   type: "movie" | "show",
   lookup: PlexLookup,
-): Promise<PlexMetadataItem | undefined> {
+): Promise<PlexMetadataItem[]> {
   const plexType = type === "movie" ? 1 : 2;
   const queries = [
     ...new Set(lookup.titles.filter(Boolean).flatMap((t) => [t, normalizeShowTitle(t)])),
   ];
+  const matches = (r: PlexMetadataItem) => r.type === type && matchesLookup(r, lookup);
   for (const q of queries) {
     const search = await fetchJson<PlexApiResponse>(
       `${url}/search?query=${encodeURIComponent(q)}&type=${plexType}&includeGuids=1`,
       { headers },
       8000,
     );
-    const found = (search?.MediaContainer?.Metadata ?? []).find(
-      (r) => r.type === type && matchesLookup(r, lookup),
-    );
-    if (found) return found;
+    const found = (search?.MediaContainer?.Metadata ?? []).filter(matches);
+    if (found.length > 0) return found;
   }
 
   const sectionKey = await findSectionKey(url, headers, type);
-  if (!sectionKey) return undefined;
+  if (!sectionKey) return [];
   const all = await fetchJson<PlexApiResponse>(
     `${url}/library/sections/${sectionKey}/all?type=${plexType}&includeGuids=1`,
     { headers },
     10000,
   );
-  return (all?.MediaContainer?.Metadata ?? []).find(
-    (r) => r.type === type && matchesLookup(r, lookup),
-  );
+  return (all?.MediaContainer?.Metadata ?? []).filter(matches);
 }
 
 // Episoadele brute dintr-un sezon.
@@ -114,7 +112,7 @@ async function findSeasonEpisodes(
   show: PlexLookup,
   season: number,
 ): Promise<PlexMetadataItem[] | null> {
-  const found = await findItem(url, headers, "show", show);
+  const [found] = await findItems(url, headers, "show", show);
   if (!found) return null;
 
   const seasons = await fetchJson<PlexApiResponse>(
@@ -157,13 +155,17 @@ async function findWithQualities(
   lookup: PlexLookup,
   mediaType: "movie" | "tv",
 ): Promise<{ found: boolean; qualities: string[] }> {
-  const found = await findItem(url, headers, mediaType === "movie" ? "movie" : "show", lookup);
-  if (!found) return { found: false, qualities: [] };
+  const items = await findItems(url, headers, mediaType === "movie" ? "movie" : "show", lookup);
+  if (items.length === 0) return { found: false, qualities: [] };
   // Toate versiunile (4K HDR și 1080p), ca wizard-ul să nu ofere ce ai deja.
-  const full = found.ratingKey
-    ? ((await fetchItemWithStreams(url, headers, String(found.ratingKey))) ?? found)
-    : found;
-  return { found: true, qualities: plexQualitiesFromItem(full) };
+  const qualities: string[] = [];
+  for (const item of items) {
+    const full = item.ratingKey
+      ? ((await fetchItemWithStreams(url, headers, String(item.ratingKey))) ?? item)
+      : item;
+    qualities.push(...plexQualitiesFromItem(full));
+  }
+  return { found: true, qualities: [...new Set(qualities)] };
 }
 
 // Item-ul complet, cu stream-urile: `/search` nu întoarce `Part.Stream`, deci
@@ -248,10 +250,14 @@ export async function findPlexMovieLink(
   try {
     const headers = { Accept: "application/json", "X-Plex-Token": token };
     const { url } = await discoverPlexUrl(token, base);
-    const found = await findItem(url, headers, "movie", movie);
-    if (!found?.ratingKey) return null;
-    const item = (await fetchItemWithStreams(url, headers, String(found.ratingKey))) ?? found;
-    return versionLinkFromItem(item, contentPath, torrentName);
+    // Primul item care are fișierul nostru.
+    for (const found of await findItems(url, headers, "movie", movie)) {
+      if (!found.ratingKey) continue;
+      const item = (await fetchItemWithStreams(url, headers, String(found.ratingKey))) ?? found;
+      const link = versionLinkFromItem(item, contentPath, torrentName);
+      if (link) return link;
+    }
+    return null;
   } catch {
     return null;
   }
