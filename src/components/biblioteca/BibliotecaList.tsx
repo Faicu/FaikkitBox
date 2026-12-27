@@ -159,14 +159,6 @@ export function BibliotecaList({
               : addedDate(item.addedAt)}
           </span>
         </span>
-        {item.versions.map((quality, i) => (
-          <span
-            key={i}
-            className="shrink-0 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-400"
-          >
-            {quality}
-          </span>
-        ))}
         {isShow && item.autoDownload && (
           <span
             title="Urmărit — episoadele noi se descarcă automat"

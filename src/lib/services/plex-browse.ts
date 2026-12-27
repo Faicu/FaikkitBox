@@ -6,7 +6,6 @@
 // ---------------------------------------------------------------------------
 
 import { createServerFn } from "@tanstack/react-start";
-import { versionQuality } from "../media/torrent-quality";
 import {
   groupMovieVersions,
   fetchQbitProgress,
@@ -26,8 +25,6 @@ export interface PlexBrowseItem {
   // id-ul rândului din `media` (la seriale, rândul 'tv_show'; la filme,
   // versiunea cea mai nouă).
   mediaId: number;
-  // Calitățile unui film cu mai multe versiuni; altfel goală.
-  versions: string[];
   ratingKey: string | null;
   title: string;
   type: "movie" | "tv_show";
@@ -153,7 +150,6 @@ export const getPlexLibraryBrowse = createServerFn({ method: "GET" }).handler(
           const pendingVersion = versions.find((v) => rowStatus(v) !== "in_library");
           items.push({
             mediaId: r.id,
-            versions: versions.length > 1 ? versions.map(versionQuality) : [],
             ratingKey: r.plex_rating_key,
             title: r.title,
             type: "movie",
@@ -181,7 +177,6 @@ export const getPlexLibraryBrowse = createServerFn({ method: "GET" }).handler(
         const pending = episodes.filter((e) => rowStatus(e) !== "in_library");
         items.push({
           mediaId: r.id,
-          versions: [],
           ratingKey: null,
           // La seriale, `title` e deja titlul serialului.
           title: "",
