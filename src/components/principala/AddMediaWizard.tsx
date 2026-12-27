@@ -4,7 +4,6 @@ import { Loader2, ArrowLeft, Check } from "lucide-react";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { adminStatusQuery } from "@/lib/queries";
-import { parseSeasonEpisodeFromName } from "@/lib/media/torrent-name-parse";
 import type { TmdbSearchResult } from "@/lib/tmdb/tmdb.functions";
 import { SearchStep } from "./wizard/SearchStep";
 import { ResultStep } from "./wizard/ResultStep";
@@ -180,12 +179,9 @@ export function AddMediaWizard({
                 season={confirmTorrent.season}
                 episode={confirmTorrent.episode}
                 isSeasonPack={confirmTorrent.isSeasonPack}
-                packEpisodes={
-                  confirmTorrent.isSeasonPack &&
-                  !parseSeasonEpisodeFromName(confirmTorrent.torrent.name)?.seasonEnd
-                    ? (state.plexBySeason.get(confirmTorrent.season ?? -1) ?? []).map((e) => e.num)
-                    : []
-                }
+                // Cheia resetează acordul de înlocuire la alt torrent.
+                key={confirmTorrent.torrent.id}
+                tmdbId={selected?.id ?? null}
                 ownedQualities={!isTv ? (checkResult?.plexQualities ?? []) : []}
                 busy={busy}
                 onCancel={goBack}

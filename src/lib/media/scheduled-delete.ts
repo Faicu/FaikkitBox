@@ -130,12 +130,20 @@ export function queueReplacedTorrent(torrentHash: string, label: string, nowMs =
   return after;
 }
 
-export function listDueReplaced(nowMs = Date.now()): Array<{ torrentHash: string; label: string }> {
-  return getDb()
+// Toate torrentele înlocuite; `due` = fereastra de hit and run a trecut.
+export function listReplacedTorrents(
+  nowMs = Date.now(),
+): Array<{ torrentHash: string; label: string; due: boolean }> {
+  const rows = getDb()
     .prepare(
-      `SELECT torrent_hash AS torrentHash, label FROM replaced_torrents WHERE delete_after <= ?`,
+      `SELECT torrent_hash AS torrentHash, label, delete_after <= ? AS due FROM replaced_torrents`,
     )
-    .all(sqliteTime(nowMs)) as unknown as Array<{ torrentHash: string; label: string }>;
+    .all(sqliteTime(nowMs)) as unknown as Array<{
+    torrentHash: string;
+    label: string;
+    due: number;
+  }>;
+  return rows.map((r) => ({ ...r, due: !!r.due }));
 }
 
 export function forgetReplacedTorrent(torrentHash: string): void {

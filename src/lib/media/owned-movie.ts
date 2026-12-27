@@ -8,13 +8,15 @@ export interface OwnedMovieVersion {
   sizeBytes: number;
   // false = încă în descărcare sau în procesare.
   linked: boolean;
+  // Fișierul e pe disc (descărcat sau deja în Plex).
+  done: boolean;
 }
 
 export function ownedMovieVersions(by: { tmdbId: number } | { imdbId: string }) {
   const column = "tmdbId" in by ? "tmdb_id" : "imdb_id";
   const rows = getDb()
     .prepare(
-      `SELECT quality, torrent_name, size, plex_rating_key FROM media
+      `SELECT quality, torrent_name, size, plex_rating_key, completed_at FROM media
         WHERE media_type = 'movie' AND ${column} = ?
           AND (torrent_hash IS NOT NULL OR plex_rating_key IS NOT NULL)`,
     )
@@ -23,11 +25,13 @@ export function ownedMovieVersions(by: { tmdbId: number } | { imdbId: string }) 
     torrent_name: string | null;
     size: number | null;
     plex_rating_key: string | null;
+    completed_at: string | null;
   }>;
   return rows.map((r): OwnedMovieVersion => ({
     quality: versionQuality(r),
     sizeBytes: r.size ?? 0,
     linked: !!r.plex_rating_key,
+    done: !!r.plex_rating_key || !!r.completed_at,
   }));
 }
 

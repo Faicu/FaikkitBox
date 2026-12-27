@@ -45,6 +45,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   db.exec("DELETE FROM media");
+  db.exec("DELETE FROM replaced_torrents");
   vi.resetAllMocks();
 });
 
@@ -334,6 +335,7 @@ describe("pachet peste episoade descărcate separat", () => {
   it("mută episodul pe pachet și pune torrentul vechi la șters", async () => {
     const parent = insertShow();
     insertPack({ parentId: parent });
+    db.prepare("UPDATE media SET added_via = 'wizard' WHERE torrent_hash = ?").run(HASH);
     const id = insertEpisode({ parentId: parent, episode: 1, plexKey: "rk-1", hash: "single" });
     db.prepare("UPDATE media SET torrent_name = 'Severance.S02E01.720p' WHERE id = ?").run(id);
     plexHas([1, 2]);
@@ -348,5 +350,19 @@ describe("pachet peste episoade descărcate separat", () => {
     ]);
     const queued = db.prepare("SELECT torrent_hash FROM replaced_torrents").all();
     expect(queued).toEqual([{ torrent_hash: "single" }]);
+  });
+
+  it("un pachet pornit de urmărire nu șterge nimic", async () => {
+    const parent = insertShow();
+    insertPack({ parentId: parent });
+    db.prepare("UPDATE media SET added_via = 'auto' WHERE torrent_hash = ?").run(HASH);
+    const id = insertEpisode({ parentId: parent, episode: 1, plexKey: "rk-1", hash: "single" });
+    db.prepare("UPDATE media SET torrent_name = 'Severance.S02E01' WHERE id = ?").run(id);
+    plexHas([1, 2]);
+    tmdbAired(2);
+
+    await media.resolveSeasonPackPlexLinks(HASH);
+
+    expect(episodeRows().find((r) => r.id === id)?.torrent_hash).toBe("single");
   });
 });

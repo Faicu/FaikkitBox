@@ -157,6 +157,31 @@ async function readTrackers(c: QbitCreds, hash: string): Promise<TrackerLine[]> 
   return raw.map((t) => ({ url: t.url ?? "", status: t.status ?? 0, msg: (t.msg ?? "").trim() }));
 }
 
+// E scos de pe tracker („Unregistered torrent”)? Un torrent oprit se pornește
+// cât să facă announce. Fără răspuns clar: nu.
+export async function isUnregistered(hash: string): Promise<boolean> {
+  const c = creds();
+  const res = await qbitGet(c.url, `/api/v2/torrents/info?hashes=${hash}`, c.user, c.pass);
+  if (!res.ok) return false;
+  const [torrent] = (await res.json()) as Array<{ state: string }>;
+  if (!torrent) return false;
+  const stopped = /^(paused|stopped)/i.test(torrent.state);
+  try {
+    if (stopped) await setRunning(c, [hash], true);
+    await qbitPostForm(c.url, "/api/v2/torrents/reannounce", c.user, c.pass, { hashes: hash });
+    await sleep(FIRST_READ_DELAY_MS);
+    const t0 = Date.now();
+    let lines = await readTrackers(c, hash);
+    while (isPending(lines) && Date.now() - t0 < MAX_WAIT_MS) {
+      await sleep(POLL_EVERY_MS);
+      lines = await readTrackers(c, hash);
+    }
+    return classifyTrackers(lines).verdict === "removed";
+  } finally {
+    if (stopped) await setRunning(c, [hash], false);
+  }
+}
+
 async function mapLimited<T>(list: T[], fn: (x: T) => Promise<void>): Promise<void> {
   let i = 0;
   const worker = async () => {

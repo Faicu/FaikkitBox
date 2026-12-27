@@ -1,0 +1,74 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+const dir = mkdtempSync(join(tmpdir(), "faikkit-replaced-"));
+process.env.FAIKKITBOX_DB_PATH = join(dir, "test.db");
+
+const unregistered = new Set<string>();
+const deletedFromQbit: string[] = [];
+
+vi.mock("../services/qbit-tracker-check", () => ({
+  isUnregistered: async (hash: string) => unregistered.has(hash),
+}));
+vi.mock("../qbit-config", () => ({ qbitEnv: () => ({ url: "x", user: "u", pass: "p" }) }));
+vi.mock("../qbit-client", () => ({
+  qbitLogin: async () => {},
+  qbitTorrentRootPath: async () => null,
+  qbitPostForm: async (
+    _url: string,
+    _path: string,
+    _user: string,
+    _pass: string,
+    form: { hashes: string },
+  ) => {
+    deletedFromQbit.push(form.hashes);
+    return { ok: true };
+  },
+}));
+vi.mock("../plex-refresh", () => ({
+  refreshPlexLibraryAndEmptyTrash: async () => {},
+  refreshPlexLibrariesAndEmptyTrash: async () => {},
+}));
+vi.mock("../activity-log", () => ({ logActivity: async () => {} }));
+
+const { getDb } = await import("../db");
+const { runDueDeletions } = await import("./delete-title");
+
+const queue = (hash: string, after: string) =>
+  getDb()
+    .prepare("INSERT INTO replaced_torrents VALUES (?, ?, datetime('now', ?))")
+    .run(hash, hash, after);
+const left = () => getDb().prepare("SELECT torrent_hash FROM replaced_torrents ORDER BY 1").all();
+
+beforeAll(() => {
+  expect(getDb().location()).toBe(process.env.FAIKKITBOX_DB_PATH);
+});
+beforeEach(() => {
+  getDb().exec("DELETE FROM replaced_torrents");
+  unregistered.clear();
+  deletedFromQbit.length = 0;
+});
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+describe("torrentele înlocuite de un pachet", () => {
+  it("sub 48h: se șterge pe loc doar cel scos de pe tracker", async () => {
+    queue("gone", "+10 hours");
+    queue("kept", "+10 hours");
+    unregistered.add("gone");
+
+    await runDueDeletions();
+
+    expect(deletedFromQbit).toEqual(["gone"]);
+    expect(left()).toEqual([{ torrent_hash: "kept" }]);
+  });
+
+  it("după termen se șterge oricum", async () => {
+    queue("old", "-1 minutes");
+    await runDueDeletions();
+    expect(deletedFromQbit).toEqual(["old"]);
+    expect(left()).toEqual([]);
+  });
+});

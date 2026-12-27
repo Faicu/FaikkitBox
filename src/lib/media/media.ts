@@ -3,8 +3,8 @@
 
 import { sqliteUtcMs } from "../format";
 import { getDb } from "../db";
-import { detectTorrentQuality } from "./torrent-quality";
-import { DELETE_DELAY_HOURS, formatDeleteTime, queueReplacedTorrent } from "./scheduled-delete";
+import { detectTorrentQuality, versionQuality } from "./torrent-quality";
+import { DELETE_DELAY_HOURS, deleteDelay, queueReplacedTorrent } from "./scheduled-delete";
 // Doar tipuri: `import type` nu trage modulele Plex în graf.
 import type {
   FileSubtitleReport,
@@ -856,7 +856,10 @@ interface ReplaceableEpisode {
 }
 
 // Episoadele sezonului aflate fiecare pe torrentul lui (nu într-un alt pachet).
-function singleEpisodeTorrents(row: SeasonPackMediaRow, packHash: string): ReplaceableEpisode[] {
+function singleEpisodeTorrents(
+  row: Pick<SeasonPackMediaRow, "parent_id" | "season">,
+  packHash: string,
+): ReplaceableEpisode[] {
   if (row.parent_id == null) return [];
   const rows = getDb()
     .prepare(
@@ -869,13 +872,54 @@ function singleEpisodeTorrents(row: SeasonPackMediaRow, packHash: string): Repla
   return rows.filter((r) => parseSeasonEpisodeFromName(r.torrent_name ?? "")?.episode != null);
 }
 
+export interface PackReplacement {
+  episode: number;
+  quality: string | null;
+  sizeBytes: number;
+  addedBy: string | null;
+  // Fereastra de hit and run (SQLite, UTC); null = a trecut.
+  keptUntil: string | null;
+  downloading: boolean;
+}
+
+// Ce ar înlocui un pachet de sezon — pentru confirmarea din wizard.
+export function previewPackReplacements(tmdbId: number, season: number): PackReplacement[] {
+  const db = getDb();
+  const show = db
+    .prepare("SELECT id FROM media WHERE media_type = 'tv_show' AND tmdb_id = ?")
+    .get(tmdbId) as { id: number } | undefined;
+  if (!show) return [];
+  const read = db.prepare(
+    `SELECT m.quality, m.size, m.completed_at, u.username FROM media m
+       LEFT JOIN users u ON u.id = m.requested_by_user_id WHERE m.id = ?`,
+  );
+  return singleEpisodeTorrents({ parent_id: show.id, season }, "")
+    .map((e) => {
+      const r = read.get(e.id) as {
+        quality: string | null;
+        size: number | null;
+        completed_at: string | null;
+        username: string | null;
+      };
+      return {
+        episode: e.episode,
+        quality: versionQuality({ quality: r.quality, torrent_name: e.torrent_name }),
+        sizeBytes: r.size ?? 0,
+        addedBy: r.username,
+        keptUntil: deleteDelay(e.torrent_hash)?.until ?? null,
+        downloading: !r.completed_at,
+      };
+    })
+    .sort((a, b) => a.episode - b.episode);
+}
+
 // Rândul episodului trece pe pachet; torrentul lui vechi intră la șters.
 async function replaceWithPack(
   pack: SeasonPackMediaRow,
   packHash: string,
   old: ReplaceableEpisode,
   link: PlexItemLink,
-): Promise<void> {
+): Promise<string> {
   const { torrentDisplay } = await import("./torrent-display");
   const label = torrentDisplay(old.torrent_hash)?.label ?? old.torrent_name ?? "episod";
   const after = queueReplacedTorrent(old.torrent_hash, label);
@@ -917,14 +961,8 @@ async function replaceWithPack(
       sub.report,
       old.id,
     );
-  const { logActivity } = await import("../activity-log");
-  await logActivity(
-    "title_delete",
-    `Înlocuit de pachetul de sezon: ${label} (torrentul separat se șterge după ${formatDeleteTime(after)})`,
-    { torrentHash: old.torrent_hash, action: "replaced" },
-  );
-  const { pokeWatcher } = await import("../watcher/poke");
-  pokeWatcher("scheduled-delete");
+  console.log(`[media] ${label}: înlocuit de pachet, torrentul vechi se șterge după ${after}`);
+  return label;
 }
 
 // Câte episoade difuzate are sezonul, după TMDB — reperul pentru „Plex a
@@ -993,7 +1031,11 @@ export async function resolveSeasonPackPlexLinks(torrentHash: string): Promise<b
 
   // Un pachet de un singur sezon ia locul episoadelor descărcate separat —
   // doar după ce Plex vede copia lor din pachet.
-  const replaceable = covered.length === 1 ? singleEpisodeTorrents(row, torrentHash) : [];
+  // Doar cele pornite din wizard: acolo ștergerea a fost confirmată.
+  const replaceable =
+    covered.length === 1 && row.added_via === "wizard"
+      ? singleEpisodeTorrents(row, torrentHash)
+      : [];
   let inPack: Map<number, PlexItemLink> | null = null;
   if (replaceable.length > 0) {
     const contentPath = await contentPathForTorrent(torrentHash);
@@ -1038,6 +1080,7 @@ export async function resolveSeasonPackPlexLinks(torrentHash: string): Promise<b
   );
 
   let inserted = 0;
+  const replaced: string[] = [];
   for (const { season, episodeNum, link } of found) {
     const existing = (findExisting.get(row.parent_id, season, episodeNum, row.id) ??
       findByRatingKey.get(link.ratingKey)) as
@@ -1045,7 +1088,7 @@ export async function resolveSeasonPackPlexLinks(torrentHash: string): Promise<b
     const old = replaceable.find((r) => r.episode === episodeNum);
     if (old) {
       const own = inPack?.get(episodeNum);
-      if (own) await replaceWithPack(row, torrentHash, old, own);
+      if (own) replaced.push(await replaceWithPack(row, torrentHash, old, own));
       // Încă nelegat: se leagă ca înainte, dar rămâne pe torrentul lui.
       else if (!old.plex_rating_key)
         updateExisting.run(link.ratingKey, link.quality, link.durationMs, link.addedAt, old.id);
@@ -1103,6 +1146,17 @@ export async function resolveSeasonPackPlexLinks(torrentHash: string): Promise<b
       link.durationMs,
     );
     inserted++;
+  }
+
+  if (replaced.length > 0) {
+    const { logActivity } = await import("../activity-log");
+    await logActivity(
+      "title_delete",
+      `Înlocuite de pachetul de sezon: ${replaced.join(", ")} — torrentele separate se șterg`,
+      { torrentHash, action: "replaced" },
+    );
+    const { pokeWatcher } = await import("../watcher/poke");
+    pokeWatcher("scheduled-delete");
   }
 
   // Detaliile episoadelor tocmai create — doar dacă s-au creat rânduri (o

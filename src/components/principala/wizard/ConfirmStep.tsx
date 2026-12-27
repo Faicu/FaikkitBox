@@ -4,11 +4,17 @@
 // categorie, link Filelist); ceilalți doar un nume curat — titlu, an,
 // sezon/episod și calitate —, fiindcă pentru ei detaliile alea sunt zgomot.
 
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { Download } from "lucide-react";
 
 import { DownloadConfirmFields } from "@/components/filelist/DownloadConfirmDialog";
 import type { FilelistTorrent } from "@/lib/filelist.functions";
+import { getPackReplacements } from "@/lib/media/media.functions";
 import { detectTorrentQuality } from "@/lib/media/torrent-quality";
+import { parseSeasonEpisodeFromName } from "@/lib/media/torrent-name-parse";
+import { PackReplaceConfirm } from "./PackReplaceConfirm";
 import { HdrQuestion } from "./WizardControls";
 import { friendlyReleaseName, isLatinTitle, sdrVariantOf } from "./selection";
 import type { Quality } from "./types";
@@ -24,7 +30,7 @@ export function ConfirmStep({
   episode,
   isSeasonPack,
   ownedQualities,
-  packEpisodes,
+  tmdbId,
   busy,
   onCancel,
   onConfirm,
@@ -43,8 +49,7 @@ export function ConfirmStep({
   isSeasonPack: boolean;
   // Calitățile filmului deja în Plex; goală la filme noi și la seriale.
   ownedQualities: string[];
-  // Episoadele sezonului deja în Plex, la un pachet de un singur sezon.
-  packEpisodes: number[];
+  tmdbId: number | null;
   busy: boolean;
   onCancel: () => void;
   onConfirm: () => void;
@@ -68,13 +73,37 @@ export function ConfirmStep({
       />
     ) : null;
 
-  const packWarning = packEpisodes.length > 0 && (
-    <div className="rounded-lg bg-amber-500/10 px-2 py-1.5 text-xs text-amber-300">
-      Ai deja {packEpisodes.map((n) => `E${String(n).padStart(2, "0")}`).join(", ")}. Episoadele
-      descărcate separat vor fi înlocuite de cele din pachet și șterse (nu mai devreme de 48 de ore
-      de la descărcarea lor).
-    </div>
-  );
+  // Un pachet de un singur sezon înlocuiește episoadele separate — cu acordul
+  // tău, cerut înaintea oricărui buton de descărcare.
+  const packSeason =
+    isSeasonPack &&
+    tmdbId != null &&
+    season != null &&
+    !parseSeasonEpisodeFromName(torrent.name)?.seasonEnd
+      ? season
+      : null;
+  const replaceFn = useServerFn(getPackReplacements);
+  const replacements = useQuery({
+    queryKey: ["packReplacements", tmdbId, packSeason],
+    queryFn: () => replaceFn({ data: { tmdbId: tmdbId!, season: packSeason! } }),
+    enabled: packSeason != null,
+    staleTime: 0,
+  });
+  const [accepted, setAccepted] = useState(false);
+  const replaceGate =
+    packSeason != null &&
+    (replacements.isPending ||
+      replacements.isError ||
+      (replacements.data.length > 0 && !accepted)) ? (
+      <PackReplaceConfirm
+        episodes={replacements.data ?? []}
+        loading={replacements.isPending}
+        failed={replacements.isError}
+        onRetry={() => void replacements.refetch()}
+        onAccept={() => setAccepted(true)}
+        onCancel={onCancel}
+      />
+    ) : null;
 
   if (!isAdmin) {
     const latin = isLatinTitle(originalTitle);
@@ -102,8 +131,7 @@ export function ConfirmStep({
             </div>
           )}
         </div>
-        {packWarning}
-        {hdrQuestion ?? (
+        {replaceGate ?? hdrQuestion ?? (
           <div className="flex gap-2">
             <button
               type="button"
@@ -130,7 +158,6 @@ export function ConfirmStep({
   return (
     <div className="animate-in fade-in slide-in-from-right-2 duration-200 space-y-4">
       <div className="text-sm font-semibold">Confirmare descărcare</div>
-      {packWarning}
       <DownloadConfirmFields
         torrent={torrent}
         label={label}
@@ -141,7 +168,7 @@ export function ConfirmStep({
         allowLinking={false}
         onCancel={onCancel}
         onConfirm={onConfirm}
-        actions={hdrQuestion ?? undefined}
+        actions={replaceGate ?? hdrQuestion ?? undefined}
       />
     </div>
   );

@@ -145,7 +145,7 @@ async function versionsSummary(torrentHash: string | null | undefined): Promise<
     .get(torrentHash) as { tmdb_id: number | null } | undefined;
   if (!row?.tmdb_id) return "";
   const { ownedMovieVersions } = await import("../media/owned-movie");
-  const versions = ownedMovieVersions({ tmdbId: row.tmdb_id });
+  const versions = ownedMovieVersions({ tmdbId: row.tmdb_id }).filter((v) => v.done);
   if (versions.length < 2) return "";
   const total = versions.reduce((sum, v) => sum + v.sizeBytes, 0);
   return ` · ai acum ${versions.length} versiuni, ${formatBytes(total)} în total`;

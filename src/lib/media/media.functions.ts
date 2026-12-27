@@ -34,6 +34,15 @@ export const getOwnedMovieQualities = createServerFn({ method: "GET" })
     return [...new Set(ownedMovieVersions({ imdbId: data.imdbId }).map((v) => v.quality))];
   });
 
+export const getPackReplacements = createServerFn({ method: "GET" })
+  .validator((data: { tmdbId: number; season: number }) => data)
+  .handler(async ({ data }) => {
+    const { requireAuth } = await import("../auth/admin.server");
+    await requireAuth();
+    const { previewPackReplacements } = await import("./media");
+    return previewPackReplacements(data.tmdbId, data.season);
+  });
+
 // ---------------------------------------------------------------------------
 // Urmărirea serialelor (vezi show-watch.ts)
 // ---------------------------------------------------------------------------

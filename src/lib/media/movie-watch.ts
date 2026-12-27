@@ -183,6 +183,13 @@ async function checkMovieInner(movieId: number): Promise<MovieWatchOutcome> {
   }
 
   const wantedQuality = row.auto_download_quality || "1080p";
+  // Calitatea citită din Plex poate diferi de cea din nume, deci stingerea de
+  // la descărcare o poate rata.
+  if (row.tmdb_id && ownedMovieQualities(row.tmdb_id).includes(wantedQuality)) {
+    stamp();
+    result.skipped = `ai deja filmul la ${wantedQuality}`;
+    return result;
+  }
   const { detectTorrentQuality } = await import("./torrent-quality");
   let candidates = pickCandidates(search.torrents, wantedQuality, detectTorrentQuality);
 

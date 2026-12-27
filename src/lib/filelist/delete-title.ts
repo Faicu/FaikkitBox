@@ -8,7 +8,7 @@ import {
 import { deleteMediaByTorrentHash } from "../media/media";
 import {
   forgetReplacedTorrent,
-  listDueReplaced,
+  listReplacedTorrents,
   listDueDeletions,
   scheduledDeletion,
   torrentLabel,
@@ -131,10 +131,29 @@ export async function runDueDeletions(
       );
     }
   }
-  // Torrentele de episod înlocuite de un pachet de sezon.
-  for (const { torrentHash, label } of listDueReplaced(nowMs)) {
+  await deleteReplacedTorrents(nowMs, deleted, errors);
+  return { deleted, errors };
+}
+
+// Torrentele de episod înlocuite de un pachet de sezon: se șterg după fereastra
+// de hit and run, sau pe loc dacă trackerul nu le mai are.
+async function deleteReplacedTorrents(
+  nowMs: number,
+  deleted: string[],
+  errors: string[],
+): Promise<void> {
+  const queued = listReplacedTorrents(nowMs);
+  if (queued.length === 0) return;
+  const { finalizingHashes } = await import("./download-tracker");
+  const { isUnregistered } = await import("../services/qbit-tracker-check");
+  const ready = await Promise.all(
+    queued.map((r) => r.due || isUnregistered(r.torrentHash).catch(() => false)),
+  );
+
+  const removed: Array<{ label: string; early: boolean }> = [];
+  for (const [i, { torrentHash, label, due }] of queued.entries()) {
+    if (!ready[i] || finalizingHashes().has(torrentHash)) continue;
     try {
-      if (finalizingHashes().has(torrentHash)) continue;
       // Readăugat între timp: are iar un rând, deci nu mai e „înlocuit”.
       if (getDb().prepare("SELECT 1 FROM media WHERE torrent_hash = ?").get(torrentHash)) {
         forgetReplacedTorrent(torrentHash);
@@ -142,15 +161,17 @@ export async function runDueDeletions(
       }
       await deleteTorrentNow({ torrent_hash: torrentHash, media_type: "episode", imdb_id: null });
       forgetReplacedTorrent(torrentHash);
-      await logActivity("title_delete", `Șters, înlocuit de pachetul de sezon: ${label}`, {
-        torrentHash,
-        action: "deleted_replaced",
-      });
+      removed.push({ label, early: !due });
       deleted.push(label);
     } catch (e) {
       console.warn(`[scheduled-delete] Ștergerea ${torrentHash} a eșuat:`, e);
       errors.push(`${label}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
-  return { deleted, errors };
+  if (removed.length === 0) return;
+  const { logActivity } = await import("../activity-log");
+  const names = removed.map((r) => r.label + (r.early ? " (nu mai era pe tracker)" : ""));
+  await logActivity("title_delete", `Șterse, înlocuite de pachetul de sezon: ${names.join(", ")}`, {
+    action: "deleted_replaced",
+  });
 }

@@ -84,7 +84,7 @@ Primul admin al unei instalări noi vine din `ADMIN_USER`/`ADMIN_PASS` din `.env
 
 - paginile Immich, Sistem, Tehnic, Utilizatori; tabul Top Filelist din Descoperă; căutarea manuală Filelist și alegerea manuală a torrentului;
 - **altă calitate decât 1080p**, cu excepția titlurilor care nu există deloc la 1080p pe Filelist (wizard-ul îi arată atunci calitățile disponibile). Serverul verifică torrentul după rezultatele căutării făcute de același utilizator în wizard (`download-quality.ts`, ținute 6 h în memorie), nu după numele trimis de browser;
-- **ștergerea pe loc în primele 24 h** de la descărcare (regula hit and run de pe Filelist, socotită pentru tot pachetul de sezon): cererea e acceptată, dar ștergerea se **programează** la împlinirea celor 24 h (vezi [Viața unei descărcări](#viața-unei-descărcări)). Doar adminul poate șterge pe loc. Un titlu îl poate șterge cel care l-a adăugat sau adminul (`isAdminOrOwner`).
+- **ștergerea pe loc în primele 48 h** de la descărcare (regula hit and run de pe Filelist, socotită pentru tot pachetul de sezon): cererea e acceptată, dar ștergerea se **programează** la împlinirea celor 48 h (vezi [Viața unei descărcări](#viața-unei-descărcări)). Doar adminul poate șterge pe loc. Un titlu îl poate șterge cel care l-a adăugat sau adminul (`isAdminOrOwner`).
 
 **Înregistrare** (`registerUser`, `src/lib/auth/registration.functions.ts`) — Username/Parolă/Email/Telefon (WhatsApp). Username-ul **sau** email-ul trebuie să corespundă unui cont din biblioteca Plex (`matchPlexAccount`, `src/lib/auth/plex-users.server.ts` — `plex.tv/api/users`, XML parsat manual, cache 5 min), altfel cererea e respinsă. Butonul **„Completează din Plex”** (`plex-pin.functions.ts`) autentifică omul pe plex.tv prin PIN și îi completează username-ul și email-ul din propriul cont; token-ul nu se păstrează, iar pagina nu expune lista de conturi. Contul intră `pending` și nu se poate loga până la aprobare; cererea apare în jurnal (`account_request`) + push.
 
@@ -163,7 +163,7 @@ Detectarea:
 
 **În Bibliotecă**, versiunile unui film stau pe un singur rând; în detalii alegi versiunea (calitate și mărime) și o ștergi separat.
 
-**La seriale există o singură calitate.** Un pachet de un singur sezon ia locul episoadelor descărcate separat: după ce Plex vede copia lor din pachet, rândurile trec pe pachet, iar torrentele vechi se șterg (nu mai devreme de 48h de la descărcare — tabela `replaced_torrents`, sarcina „Ștergeri programate”).
+**La seriale există o singură calitate.** Un pachet de un singur sezon pornit din wizard ia locul episoadelor descărcate separat, după o confirmare care le listează: când Plex vede copia lor din pachet, rândurile trec pe pachet, iar torrentele vechi se șterg după 48h de la descărcare, sau pe loc dacă sunt „unregistered” pe tracker (tabela `replaced_torrents`, sarcina „Ștergeri programate”). Pachetele pornite de urmărire sau adăugate manual nu șterg nimic.
 
 **Un film deținut se poate urmări** la o calitate pe care n-o ai.
 
@@ -218,7 +218,7 @@ Două module simetrice, conduse de sarcina „Seriale și filme” a Watcher-ulu
 
 **Ștergerea completă** (`deleteMediaEntry`, `log.ts`, și `delete-title.ts`) — torrent + fișiere prin qBittorrent, apoi reziduul de pe disc pe care qBittorrent nu-l consideră al lui: subtitrările scrise de aplicație, inclusiv cele puse deoparte (`.respins`, `.original`, `.sters`) și cele cu sufix dublu (`disk-cleanup.ts`, cu garda `isInsideMediaRoot` — nu șterge niciodată `Filme/`/`Seriale/` ca întreg), apoi rândurile din `media` și rescanarea Plex.
 
-**Ștergerea programată** (`src/lib/media/scheduled-delete.ts`) — în primele 24 h de la descărcare, o cerere de ștergere sau anulare se programează la împlinirea lor (hit and run pe Filelist); torrentul continuă să se descarce și să facă seed, iar titlul apare în Bibliotecă cu un timer. Oricine poate renunța la ștergere și devine proprietarul titlului; adminul poate șterge pe loc („Șterge acum”). Termenul stă în `media`, iar sarcina „Ștergeri programate” rulează exact la el.
+**Ștergerea programată** (`src/lib/media/scheduled-delete.ts`) — în primele 48 h de la descărcare, o cerere de ștergere sau anulare se programează la împlinirea lor (hit and run pe Filelist); torrentul continuă să se descarce și să facă seed, iar titlul apare în Bibliotecă cu un timer. Oricine poate renunța la ștergere și devine proprietarul titlului; adminul poate șterge pe loc („Șterge acum”). Termenul stă în `media`, iar sarcina „Ștergeri programate” rulează exact la el.
 
 ---
 
@@ -230,7 +230,7 @@ Toate sarcinile periodice ale aplicației rulează sub un singur tact de o secun
 | ----------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | Sesiuni Plex            | 10s                                   | vizionările în jurnal (oprirea confirmată la două verificări), dovezile HDR ale dispozitivelor |
 | Descărcări              | 10s cât e ceva în curs, altfel doarme | finalizarea și legarea la Plex (vezi mai sus)                                                  |
-| Ștergeri programate     | la termenul ștergerii                 | ștergerile ajunse la cele 24 h                                                                 |
+| Ștergeri programate     | la termenul ștergerii                 | ștergerile ajunse la cele 48 h                                                                 |
 | Seriale și filme        | la 10 min (3h / serial)               | episoadele noi, filmele așteptate, detaliile din TMDB                                          |
 | Încărcări Immich        | 2 min                                 | încărcările, în jurnal                                                                         |
 | Backup bază de date     | zilnic                                | copie `VACUUM INTO`, vezi [Întreținere](#întreținere-backup-actualizări-retenție)              |

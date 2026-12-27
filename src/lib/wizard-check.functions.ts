@@ -75,7 +75,7 @@ export const checkTitleForWizard = createServerFn({ method: "GET" })
     // Plex oprit sau fără răspuns: ce știe aplicația, ca să nu ofere ce ai deja.
     const { ownedMovieVersions } = await import("./media/owned-movie");
     const ownedInDb =
-      data.mediaType === "movie" && !plexRes?.found
+      data.mediaType === "movie" && !plexRes
         ? [
             ...new Set(
               ownedMovieVersions({ tmdbId: data.tmdbId })
@@ -139,7 +139,7 @@ export const checkTitleForWizard = createServerFn({ method: "GET" })
       details,
       originalTitle,
       plexFound: !!plexRes?.found || ownedInDb.length > 0,
-      plexQualities: plexRes?.found ? plexRes.qualities : ownedInDb,
+      plexQualities: plexRes ? plexRes.qualities : ownedInDb,
       torrents,
       seasons,
       seasonSchema,
