@@ -7,6 +7,7 @@ import { CheckCircle2, Download, Info, Loader2, AlertTriangle, RefreshCw } from 
 import { groupTorrentsBySeasonEpisode } from "@/components/filelist/quality-utils";
 import type { FilelistTorrent } from "@/lib/filelist.functions";
 import { Orb } from "@/components/ui/orb";
+import { detectTorrentQuality } from "@/lib/media/torrent-quality";
 import { ActionButton, HdrHint, HdrQuestion, PosterHero, QualitySelector } from "./WizardControls";
 import { SeasonAccordion } from "./SeasonAccordion";
 import type { SeasonRowData } from "./SeasonAccordion";
@@ -85,6 +86,15 @@ export function ResultStep({
     : [];
 
   const movieAlreadyDownloading = !isTv && downloadingEntries.length > 0;
+  const downloadingQualities = movieAlreadyDownloading
+    ? [
+        ...new Set(
+          downloadingEntries
+            .filter((e) => e.torrentName)
+            .map((e) => detectTorrentQuality(e.torrentName!)),
+        ),
+      ]
+    : [];
   const movieMatches = isTv ? [] : matchesForQuality(checkResult.torrents, quality, "movie");
   const movieMatch = bestOf(movieMatches);
   // Lipsă la calitatea aleasă, dar există la alta — indiciu pentru selector.
@@ -118,6 +128,10 @@ export function ResultStep({
   // La filme, „există în Plex” e suficient.
   const alreadyInPlex = !isTv && checkResult.plexFound;
   const plexQualities = checkResult.plexQualities;
+  // Plex poate vedea deja fișierul încă nelegat — nu-l numărăm ca „ai deja”.
+  const ownedBesidesDownload = plexQualities.filter(
+    (q) => !(downloadingQualities as string[]).includes(q),
+  );
   // Un film deja în Plex: o calitate nedeținută se oferă explicit, în ambele
   // sensuri (vezi qualityDirection).
   const direction = alreadyInPlex ? qualityDirection(plexQualities, quality) : null;
@@ -262,7 +276,15 @@ export function ResultStep({
       ) : movieAlreadyDownloading ? (
         <div className="flex items-center gap-2 rounded-xl bg-amber-500/10 p-3 text-sm text-amber-400">
           <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-          Filmul se descarcă deja — aștepți să apară în Plex înainte de orice altă acțiune.
+          <span>
+            {downloadingQualities.length > 0
+              ? `Se descarcă varianta ${downloadingQualities.join(", ")}.`
+              : "Filmul se descarcă deja."}
+            {alreadyInPlex && ownedBesidesDownload.length > 0
+              ? ` În Plex ai deja ${ownedBesidesDownload.join(", ")}.`
+              : ""}{" "}
+            Aștepți să apară în Plex înainte de orice altă acțiune.
+          </span>
         </div>
       ) : alreadyInPlex ? (
         <>
@@ -293,16 +315,23 @@ export function ResultStep({
             </div>
           )}
 
+          {/* Calitate din Plex necunoscută: nu se poate compara. */}
+          {!direction && !plexQualities.includes(quality) && (
+            <div className="rounded-xl glass-card p-3 text-sm text-muted-foreground">
+              Nu recunosc calitatea fișierului din Plex, așa că nu pot propune încă o variantă.
+            </div>
+          )}
+
           {direction &&
             (movieMatch ? (
               <>
                 <div className="flex items-start gap-2 rounded-xl bg-amber-500/10 p-3 text-xs text-amber-300">
                   <Info className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                   <span>
-                    Ai deja {plexQualities.join(", ")} în Plex. Descărcarea adaugă încă un fișier,
-                    la {quality}
-                    {direction === "downgrade" ? " (calitate mai mică)" : ""} — pe cele vechi le
-                    ștergi tu, din Bibliotecă.
+                    Ai deja {plexQualities.join(", ")} în Plex. Se adaugă ca versiune nouă la
+                    același titlu, la {quality}
+                    {direction === "downgrade" ? " (calitate mai mică)" : ""}; o alegi din detaliile
+                    filmului.
                   </span>
                 </div>
                 <ActionButton
@@ -311,9 +340,7 @@ export function ResultStep({
                   label={`Descarcă varianta ${quality}`}
                   onClick={() =>
                     requestDownload(movieMatches, {
-                      // Explicit: label-ul ajunge în jurnal — peste o lună vrei
-                      // să știi de ce ai două fișiere și în ce sens.
-                      label: `Film — ${direction} la ${quality}`,
+                      label: `Film — versiune nouă, ${quality}`,
                       isSeasonPack: false,
                     })
                   }

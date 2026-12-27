@@ -23,6 +23,7 @@ export function ConfirmStep({
   season,
   episode,
   isSeasonPack,
+  ownedQualities,
   busy,
   onCancel,
   onConfirm,
@@ -39,6 +40,8 @@ export function ConfirmStep({
   season?: number;
   episode?: number;
   isSeasonPack: boolean;
+  // Calitățile filmului deja în Plex; goală la filme noi și la seriale.
+  ownedQualities: string[];
   busy: boolean;
   onCancel: () => void;
   onConfirm: () => void;
@@ -82,6 +85,11 @@ export function ConfirmStep({
         <div className="space-y-0.5">
           <div className="break-words text-sm font-medium">{name}</div>
           {showRoTitle && <div className="text-xs text-muted-foreground">{title}</div>}
+          {ownedQualities.length > 0 && (
+            <div className="pt-1 text-xs text-amber-300">
+              Ai deja {ownedQualities.join(", ")}; se adaugă ca versiune nouă.
+            </div>
+          )}
         </div>
         {hdrQuestion ?? (
           <div className="flex gap-2">

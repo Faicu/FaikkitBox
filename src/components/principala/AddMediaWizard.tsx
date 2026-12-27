@@ -179,6 +179,7 @@ export function AddMediaWizard({
                 season={confirmTorrent.season}
                 episode={confirmTorrent.episode}
                 isSeasonPack={confirmTorrent.isSeasonPack}
+                ownedQualities={!isTv ? (checkResult?.plexQualities ?? []) : []}
                 busy={busy}
                 onCancel={goBack}
                 onDeclineHdr={(quality) => dispatch({ type: "DECLINE_HDR", quality })}

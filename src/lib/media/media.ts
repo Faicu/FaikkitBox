@@ -271,6 +271,20 @@ export function upsertMediaEntry(input: UpsertMediaEntryInput): number {
 
   const parentId = input.mediaType === "episode" ? ensureMediaPlaceholder("tv_show", input) : null;
 
+  // O versiune nouă a unui film preia posterul celei existente: cel din căutarea
+  // wizard-ului e de obicei în engleză.
+  const sibling =
+    input.mediaType === "movie" && input.tmdbId
+      ? (db
+          .prepare(
+            `SELECT poster_path FROM media
+              WHERE media_type = 'movie' AND tmdb_id = ? AND poster_path IS NOT NULL
+                AND (torrent_hash IS NOT NULL OR plex_rating_key IS NOT NULL)
+              ORDER BY meta_refreshed_at IS NOT NULL DESC, id DESC LIMIT 1`,
+          )
+          .get(input.tmdbId) as { poster_path: string } | undefined)
+      : undefined;
+
   const res = db
     .prepare(
       `INSERT INTO media (
@@ -293,7 +307,7 @@ export function upsertMediaEntry(input: UpsertMediaEntryInput): number {
       input.episode ?? null,
       input.overviewRo ?? null,
       JSON.stringify(input.genres ?? []),
-      input.posterPath ?? null,
+      sibling?.poster_path ?? input.posterPath ?? null,
       input.tvStatus ?? null,
       input.torrentName ?? null,
       input.torrentHash ?? null,
