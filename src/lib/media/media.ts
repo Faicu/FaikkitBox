@@ -4,7 +4,7 @@
 import { sqliteUtcMs } from "../format";
 import { getDb } from "../db";
 import { detectTorrentQuality } from "./torrent-quality";
-import { DELETE_DELAY_HOURS } from "./scheduled-delete";
+import { DELETE_DELAY_HOURS, formatDeleteTime, queueReplacedTorrent } from "./scheduled-delete";
 // Doar tipuri: `import type` nu trage modulele Plex în graf.
 import type {
   FileSubtitleReport,
@@ -12,7 +12,7 @@ import type {
   SubtitleRejectionReport,
   SubtitleSource,
 } from "../filelist/subtitle-outcomes";
-import { coveredByRow } from "./torrent-name-parse";
+import { coveredByRow, parseSeasonEpisodeFromName } from "./torrent-name-parse";
 import type { PlexItemLink } from "../services/plex-library";
 import type { PlexMetadataItem } from "../services/plex-shared";
 
@@ -847,6 +847,86 @@ interface SeasonPackMediaRow {
   subtitle_report: string | null;
 }
 
+interface ReplaceableEpisode {
+  id: number;
+  episode: number;
+  torrent_hash: string;
+  torrent_name: string | null;
+  plex_rating_key: string | null;
+}
+
+// Episoadele sezonului aflate fiecare pe torrentul lui (nu într-un alt pachet).
+function singleEpisodeTorrents(row: SeasonPackMediaRow, packHash: string): ReplaceableEpisode[] {
+  if (row.parent_id == null) return [];
+  const rows = getDb()
+    .prepare(
+      `SELECT id, episode, torrent_hash, torrent_name, plex_rating_key FROM media m
+        WHERE parent_id = ? AND season = ? AND episode IS NOT NULL
+          AND torrent_hash IS NOT NULL AND torrent_hash != ?
+          AND (SELECT COUNT(*) FROM media o WHERE o.torrent_hash = m.torrent_hash) = 1`,
+    )
+    .all(row.parent_id, row.season, packHash) as unknown as ReplaceableEpisode[];
+  return rows.filter((r) => parseSeasonEpisodeFromName(r.torrent_name ?? "")?.episode != null);
+}
+
+// Rândul episodului trece pe pachet; torrentul lui vechi intră la șters.
+async function replaceWithPack(
+  pack: SeasonPackMediaRow,
+  packHash: string,
+  old: ReplaceableEpisode,
+  link: PlexItemLink,
+): Promise<void> {
+  const { torrentDisplay } = await import("./torrent-display");
+  const label = torrentDisplay(old.torrent_hash)?.label ?? old.torrent_name ?? "episod";
+  const after = queueReplacedTorrent(old.torrent_hash, label);
+  const sub = episodeSubtitleState(pack, pack.season!, old.episode);
+  getDb()
+    .prepare(
+      `UPDATE media SET torrent_hash = ?, torrent_name = ?, filelist_id = ?, category = ?,
+         category_name = ?, size = ?, freeleech = ?, internal = ?, save_path = ?,
+         completed_at = ?, added_via = ?, requested_by_user_id = ?, is_season_pack = 0,
+         plex_rating_key = ?, quality = ?, duration_ms = ?,
+         has_romanian_subtitle = ?, has_romanian_audio = ?, subtitle_source = ?,
+         subtitle_detail = ?, subtitle_checked_at = ?, subtitle_approximate = ?,
+         subtitle_report = ?, source_url = NULL, delete_requested_at = NULL,
+         delete_scheduled_at = NULL, delete_scheduled_by = NULL, updated_at = datetime('now')
+       WHERE id = ?`,
+    )
+    .run(
+      packHash,
+      pack.torrent_name,
+      pack.filelist_id,
+      pack.category,
+      pack.category_name,
+      pack.size,
+      pack.freeleech,
+      pack.internal,
+      pack.save_path,
+      pack.completed_at,
+      pack.added_via,
+      pack.requested_by_user_id,
+      link.ratingKey,
+      link.quality,
+      link.durationMs,
+      sub.hasRo,
+      pack.has_romanian_audio,
+      sub.source,
+      sub.detail,
+      pack.subtitle_checked_at,
+      sub.approximate,
+      sub.report,
+      old.id,
+    );
+  const { logActivity } = await import("../activity-log");
+  await logActivity(
+    "title_delete",
+    `Înlocuit de pachetul de sezon: ${label} (torrentul separat se șterge după ${formatDeleteTime(after)})`,
+    { torrentHash: old.torrent_hash, action: "replaced" },
+  );
+  const { pokeWatcher } = await import("../watcher/poke");
+  pokeWatcher("scheduled-delete");
+}
+
 // Câte episoade difuzate are sezonul, după TMDB — reperul pentru „Plex a
 // terminat pachetul”. null = nu știm, iar apelantul acceptă ce e.
 async function airedEpisodeCountForSeason(
@@ -895,11 +975,12 @@ export async function resolveSeasonPackPlexLinks(torrentHash: string): Promise<b
   // fiecare sezon complet.
   const found: Array<{ season: number; episodeNum: number; link: PlexItemLink }> = [];
   const missingSeasons: string[] = [];
-  for (const { season } of coveredByRow({
+  const covered = coveredByRow({
     season: row.season,
     episode: null,
     torrentName: row.torrent_name,
-  })) {
+  });
+  for (const { season } of covered) {
     const links = await findPlexSeasonLinks({ tmdbId: row.tmdb_id, titles: [row.title] }, season);
     const size = links?.size ?? 0;
     for (const [episodeNum, link] of links ?? []) found.push({ season, episodeNum, link });
@@ -909,6 +990,23 @@ export async function resolveSeasonPackPlexLinks(torrentHash: string): Promise<b
     }
   }
   if (found.length === 0) return false;
+
+  // Un pachet de un singur sezon ia locul episoadelor descărcate separat —
+  // doar după ce Plex vede copia lor din pachet.
+  const replaceable = covered.length === 1 ? singleEpisodeTorrents(row, torrentHash) : [];
+  let inPack: Map<number, PlexItemLink> | null = null;
+  if (replaceable.length > 0) {
+    const contentPath = await contentPathForTorrent(torrentHash);
+    // Un torrent fără folder propriu are drept cale toată biblioteca de
+    // seriale — s-ar potrivi orice episod.
+    const { isInsideMediaRoot } = await import("../filelist/disk-cleanup");
+    if (contentPath && isInsideMediaRoot(contentPath)) {
+      const show = { tmdbId: row.tmdb_id, titles: [row.title] };
+      inPack = await findPlexSeasonLinks(show, row.season, contentPath);
+    }
+    const waiting = replaceable.filter((r) => !inPack?.has(r.episode)).length;
+    if (waiting > 0) missingSeasons.push(`${waiting} episoade de înlocuit`);
+  }
   const isComplete = missingSeasons.length === 0 || graceExpired;
 
   const insert = db.prepare(
@@ -929,18 +1027,35 @@ export async function resolveSeasonPackPlexLinks(torrentHash: string): Promise<b
   // `parent_id IS ?`: `= NULL` nu se potrivește niciodată, deci am fi reinserat
   // aceleași episoade la fiecare trecere.
   const findExisting = db.prepare(
-    `SELECT id FROM media WHERE parent_id IS ? AND season = ? AND episode = ? AND id != ?`,
+    `SELECT id, torrent_hash, plex_rating_key FROM media
+      WHERE parent_id IS ? AND season = ? AND episode = ? AND id != ?`,
   );
   // După cheia reală de unicitate (`plex_rating_key` UNIQUE): un episod poate
   // exista deja sub alt părinte (descărcat separat). Fără asta, INSERT-ul ar
   // arunca și ar rupe bucla, lăsând restul episoadelor nelegate.
-  const findByRatingKey = db.prepare(`SELECT id FROM media WHERE plex_rating_key = ?`);
+  const findByRatingKey = db.prepare(
+    `SELECT id, torrent_hash, plex_rating_key FROM media WHERE plex_rating_key = ?`,
+  );
 
   let inserted = 0;
   for (const { season, episodeNum, link } of found) {
     const existing = (findExisting.get(row.parent_id, season, episodeNum, row.id) ??
-      findByRatingKey.get(link.ratingKey)) as { id: number } | undefined;
+      findByRatingKey.get(link.ratingKey)) as
+      { id: number; torrent_hash: string | null; plex_rating_key: string | null } | undefined;
+    const old = replaceable.find((r) => r.episode === episodeNum);
+    if (old) {
+      const own = inPack?.get(episodeNum);
+      if (own) await replaceWithPack(row, torrentHash, old, own);
+      // Încă nelegat: se leagă ca înainte, dar rămâne pe torrentul lui.
+      else if (!old.plex_rating_key)
+        updateExisting.run(link.ratingKey, link.quality, link.durationMs, link.addedAt, old.id);
+      continue;
+    }
     if (existing) {
+      // Rândul deja al pachetului nu se rescrie: cât există și fișierul vechi,
+      // Plex îi poate da calitatea aceluia.
+      if (existing.torrent_hash === torrentHash && existing.plex_rating_key === link.ratingKey)
+        continue;
       updateExisting.run(link.ratingKey, link.quality, link.durationMs, link.addedAt, existing.id);
       continue;
     }

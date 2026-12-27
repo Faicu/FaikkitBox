@@ -83,8 +83,10 @@ export function cancelScheduledDeletion(torrentHash: string, byUserId: number | 
 export function nextScheduledDeletionAt(): number | null {
   const row = getDb()
     .prepare(
-      `SELECT MIN(delete_scheduled_at) AS at FROM media
-        WHERE delete_scheduled_at IS NOT NULL AND torrent_hash IS NOT NULL`,
+      `SELECT MIN(at) AS at FROM (
+         SELECT delete_scheduled_at AS at FROM media
+          WHERE delete_scheduled_at IS NOT NULL AND torrent_hash IS NOT NULL
+         UNION ALL SELECT delete_after FROM replaced_torrents)`,
     )
     .get() as { at: string | null } | undefined;
   return row?.at ? sqliteUtcMs(row.at) : null;
@@ -109,6 +111,35 @@ export function listDueDeletions(
     mediaId: number;
     byUserId: number | null;
   }>;
+}
+
+const sqliteTime = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
+
+// Se cheamă cât torrentul mai are rândul lui: termenul se citește din el.
+export function queueReplacedTorrent(torrentHash: string, label: string, nowMs = Date.now()) {
+  const delay = deleteDelay(torrentHash, nowMs);
+  const after = !delay
+    ? sqliteTime(nowMs)
+    : (delay.until ?? sqliteTime(nowMs + DELETE_DELAY_HOURS * 3600_000));
+  getDb()
+    .prepare(
+      `INSERT OR REPLACE INTO replaced_torrents (torrent_hash, label, delete_after)
+       VALUES (?, ?, ?)`,
+    )
+    .run(torrentHash, label, after);
+  return after;
+}
+
+export function listDueReplaced(nowMs = Date.now()): Array<{ torrentHash: string; label: string }> {
+  return getDb()
+    .prepare(
+      `SELECT torrent_hash AS torrentHash, label FROM replaced_torrents WHERE delete_after <= ?`,
+    )
+    .all(sqliteTime(nowMs)) as unknown as Array<{ torrentHash: string; label: string }>;
+}
+
+export function forgetReplacedTorrent(torrentHash: string): void {
+  getDb().prepare("DELETE FROM replaced_torrents WHERE torrent_hash = ?").run(torrentHash);
 }
 
 // Eticheta din torrent-display.ts, cu rezervă pentru torrentele fără rând.

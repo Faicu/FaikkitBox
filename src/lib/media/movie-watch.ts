@@ -17,6 +17,7 @@ import {
   type FallbackSeen,
 } from "./fallback-quality";
 import { getDb } from "../db";
+import { ownedMovieQualities } from "./owned-movie";
 import { rankTorrents, type RankableTorrent } from "./torrent-rank";
 import { mediaLabel, secondaryTitle } from "./title-label";
 
@@ -187,7 +188,13 @@ async function checkMovieInner(movieId: number): Promise<MovieWatchOutcome> {
 
   // Rezerva doar dacă principala lipsește; se descarcă la o verificare de peste
   // cel puțin 3h (fallback-quality.ts).
-  const fallbackQuality = effectiveFallback(wantedQuality, row.auto_download_fallback_quality);
+  const preferredFallback = effectiveFallback(wantedQuality, row.auto_download_fallback_quality);
+  // O rezervă pe care o ai deja nu se descarcă a doua oară.
+  const fallbackQuality =
+    preferredFallback &&
+    !(row.tmdb_id && ownedMovieQualities(row.tmdb_id).includes(preferredFallback))
+      ? preferredFallback
+      : null;
   const saveFallbackSeen = (seen: FallbackSeen) =>
     db
       .prepare("UPDATE media SET watch_fallback_seen = ? WHERE id = ?")
@@ -408,12 +415,13 @@ export async function setMovieWatchCore(input: SetMovieWatchInput): Promise<void
     return;
   }
 
-  // Filmul există deja — aruncăm, ca UI-ul s-o arate, nu să pară că a mers.
-  if (existing && !isWantedRow) {
-    throw new Error("Filmul există deja în bibliotecă");
-  }
-
   const quality = input.quality ?? "1080p";
+  // Un film deținut se poate urmări doar la o calitate pe care n-o ai —
+  // aruncăm, ca UI-ul s-o arate, nu să pară că a mers.
+  const owned = ownedMovieQualities(input.tmdbId);
+  if (owned.includes(quality)) {
+    throw new Error(`Ai deja filmul la ${quality}`);
+  }
 
   if (isWantedRow) {
     // Deja urmărit: se schimbă calitatea, iar cadența se resetează ca
@@ -451,7 +459,7 @@ export async function setMovieWatchCore(input: SetMovieWatchInput): Promise<void
     input.posterPath ?? null,
     input.requestedByUserId ?? null,
     quality,
-    input.fallbackQuality ?? null,
+    owned.includes(input.fallbackQuality ?? "") ? null : (input.fallbackQuality ?? null),
   );
 }
 

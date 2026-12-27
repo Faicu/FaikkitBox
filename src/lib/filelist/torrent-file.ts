@@ -5,6 +5,8 @@
 
 import { getDb } from "../db";
 import { parseSeasonEpisodeFromName } from "../media/torrent-name-parse";
+import { ownedMovieVersions } from "../media/owned-movie";
+import { detectTorrentQuality } from "../media/torrent-quality";
 import {
   autoResolveManualMedia,
   computeTorrentInfoHash,
@@ -41,6 +43,9 @@ export type TorrentFileResult =
       episode: number | null;
       needsSeason: boolean;
       existingMediaId: number | null;
+      // Calitățile filmului pe care le ai deja.
+      ownedQualities: string[];
+      quality: string;
     }
   | { status: "ok"; mediaId: number | null; torrentName: string }
   | { status: "error"; error: string };
@@ -93,6 +98,10 @@ export async function addTorrentFileCore(
       episode: parsed?.episode ?? null,
       needsSeason: !isMovie && !parsed,
       existingMediaId: existing?.id ?? null,
+      ownedQualities: isMovie
+        ? [...new Set(ownedMovieVersions({ tmdbId: tmdb.id }).map((v) => v.quality))]
+        : [],
+      quality: detectTorrentQuality(torrentName),
     };
   }
 

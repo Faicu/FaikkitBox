@@ -14,16 +14,20 @@ import type { FilelistTorrent } from "@/lib/filelist.functions";
 import { listWantedMovies, setMovieWatch } from "@/lib/media/media.functions";
 import type { WantedMovie } from "@/lib/media/media.functions";
 import { normalizeStoredPoster } from "@/lib/tmdb/poster";
+import { detectTorrentQuality } from "@/lib/media/torrent-quality";
+import { friendlyReleaseName } from "./selection";
 import type { WizardAction, WizardState } from "./state";
 
 export function useWizardDownload({
   state,
   dispatch,
   isTv,
+  isAdmin,
 }: {
   state: WizardState;
   dispatch: Dispatch<WizardAction>;
   isTv: boolean;
+  isAdmin: boolean;
 }) {
   const queryClient = useQueryClient();
   const downloadFn = useServerFn(downloadFilelist);
@@ -108,7 +112,21 @@ export function useWizardDownload({
     opts: { season: number | null; episode: number | null; isSeasonPack: boolean },
   ) {
     dispatch({ type: "SET_BUSY", busy: true });
-    const toastId = toast.loading(`Se descarcă: ${torrent.name}…`);
+    // Cei care nu sunt admin văd titlul și calitatea, nu numele lansării.
+    const quality = detectTorrentQuality(torrent.name);
+    const name =
+      isAdmin || !selected
+        ? torrent.name
+        : friendlyReleaseName({
+            originalTitle: checkResult?.originalTitle || selected.title,
+            fallbackTitle: selected.title,
+            year: selected.year,
+            quality,
+            season: opts.season ?? undefined,
+            episode: opts.episode ?? undefined,
+            isSeasonPack: opts.isSeasonPack,
+          });
+    const toastId = toast.loading(`Se descarcă: ${name}…`);
     try {
       const res = await downloadFn({
         data: {
@@ -133,13 +151,13 @@ export function useWizardDownload({
       }
       toast.success("Adăugat în qBittorrent!", {
         id: toastId,
-        description: `${torrent.name} → ${res.savePath}`,
+        description: isAdmin ? `${torrent.name} → ${res.savePath}` : name,
         duration: 6000,
       });
       // Biblioteca e preîncărcată și ținută în memorie (lib/prefetch.ts):
       // descărcarea nouă trebuie să apară în ea imediat, nu la următorul puls.
       queryClient.invalidateQueries({ queryKey: ["plexLibraryBrowse"] });
-      dispatch({ type: "DONE", message: `„${torrent.name}” a fost adăugat în qBittorrent.` });
+      dispatch({ type: "DONE", message: `„${name}” a fost adăugat în qBittorrent.` });
     } catch (e) {
       toast.error("Eroare neașteptată", {
         id: toastId,

@@ -7,6 +7,7 @@
 
 import { sendPushToAll } from "./push";
 import { buildTorrentDisplayName, lookupPosterUrlByImdbId } from "../tmdb/tmdb-title-lookup";
+import { formatBytes } from "../format";
 import { detectTorrentQuality } from "../media/torrent-quality";
 import type { ActivityType } from "../activity-log";
 import { resizePosterUrl } from "../tmdb/poster";
@@ -135,6 +136,21 @@ export async function buildTorrentAddedNotification(params: {
   };
 }
 
+// „Ai acum 2 versiuni, 21.9 GB în total” — ca să știi că poți șterge una.
+async function versionsSummary(torrentHash: string | null | undefined): Promise<string> {
+  if (!torrentHash) return "";
+  const { getDb } = await import("../db");
+  const row = getDb()
+    .prepare("SELECT tmdb_id FROM media WHERE torrent_hash = ? AND media_type = 'movie'")
+    .get(torrentHash) as { tmdb_id: number | null } | undefined;
+  if (!row?.tmdb_id) return "";
+  const { ownedMovieVersions } = await import("../media/owned-movie");
+  const versions = ownedMovieVersions({ tmdbId: row.tmdb_id });
+  if (versions.length < 2) return "";
+  const total = versions.reduce((sum, v) => sum + v.sizeBytes, 0);
+  return ` · ai acum ${versions.length} versiuni, ${formatBytes(total)} în total`;
+}
+
 export async function buildTorrentCompleteNotification(params: {
   torrentName: string;
   imdb?: string | null;
@@ -144,7 +160,7 @@ export async function buildTorrentCompleteNotification(params: {
   const quality = detectTorrentQuality(params.torrentName);
   return {
     title: "✅ Descărcare Completă",
-    body: `${label} [${quality}]`,
+    body: `${label} [${quality}]${await versionsSummary(params.torrentHash)}`,
     image,
     url: "/biblioteca",
   };

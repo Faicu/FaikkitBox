@@ -405,6 +405,14 @@ export function getDb(): DatabaseSync {
       answered_by_user_id INTEGER,
       answered_at INTEGER
     );
+
+    -- Torrentele de episod înlocuite de un pachet de sezon: n-au rând în
+    -- media, dar trebuie șterse după fereastra de hit and run.
+    CREATE TABLE IF NOT EXISTS replaced_torrents (
+      torrent_hash TEXT PRIMARY KEY,
+      label TEXT NOT NULL,
+      delete_after TEXT NOT NULL
+    );
   `);
 
   // Curățări one-time, versionate cu PRAGMA user_version

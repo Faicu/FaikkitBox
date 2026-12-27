@@ -198,6 +198,30 @@ export function ResultStep({
     </div>
   );
 
+  // Deschis oricui e logat: un film așteptat nu ocupă nimic până apare.
+  const watchControl =
+    !wantedEntry &&
+    (askHdrWatch && sdrOfQuality ? (
+      <HdrQuestion
+        quality={quality}
+        sdrQuality={sdrOfQuality}
+        yesLabel="Da, urmărește"
+        busy={busy}
+        onYes={() => {
+          setAskHdrWatch(false);
+          onToggleWatch(true);
+        }}
+        onNo={() => setQuality(sdrOfQuality)}
+      />
+    ) : (
+      <ActionButton
+        busy={busy}
+        icon={<Orb state="searching" px={16} />}
+        label="Urmărește — descarcă automat când apare"
+        onClick={() => (sdrOfQuality ? setAskHdrWatch(true) : onToggleWatch(true))}
+      />
+    ));
+
   return (
     <div className="animate-in fade-in slide-in-from-right-2 duration-200 space-y-4">
       <PosterHero
@@ -371,8 +395,11 @@ export function ResultStep({
                 />
               </>
             ) : (
-              <div className="rounded-xl glass-card p-3 text-sm text-muted-foreground">
-                Nu există {quality} pe Filelist pentru titlul ăsta.
+              <div className="space-y-3 rounded-xl glass-card p-3">
+                <div className="text-sm text-muted-foreground">
+                  Nu există {quality} pe Filelist pentru titlul ăsta.
+                </div>
+                {watchControl}
               </div>
             ))}
         </>
@@ -424,29 +451,7 @@ export function ResultStep({
                   </div>
                 </div>
               )}
-              {/* Deschis oricui e logat: un film așteptat nu ocupă nimic până
-                  apare. */}
-              {!wantedEntry &&
-                (askHdrWatch && sdrOfQuality ? (
-                  <HdrQuestion
-                    quality={quality}
-                    sdrQuality={sdrOfQuality}
-                    yesLabel="Da, urmărește"
-                    busy={busy}
-                    onYes={() => {
-                      setAskHdrWatch(false);
-                      onToggleWatch(true);
-                    }}
-                    onNo={() => setQuality(sdrOfQuality)}
-                  />
-                ) : (
-                  <ActionButton
-                    busy={busy}
-                    icon={<Orb state="searching" px={16} />}
-                    label="Urmărește — descarcă automat când apare"
-                    onClick={() => (sdrOfQuality ? setAskHdrWatch(true) : onToggleWatch(true))}
-                  />
-                ))}
+              {watchControl}
             </div>
           )}
         </>

@@ -25,6 +25,15 @@ export const searchLibraryTitles = createServerFn({ method: "GET" })
     return searchLibraryTitlesCore(data.query);
   });
 
+export const getOwnedMovieQualities = createServerFn({ method: "GET" })
+  .validator((data: { imdbId: string }) => data)
+  .handler(async ({ data }): Promise<string[]> => {
+    const { requireAdmin } = await import("../auth/admin.server");
+    await requireAdmin();
+    const { ownedMovieVersions } = await import("./owned-movie");
+    return [...new Set(ownedMovieVersions({ imdbId: data.imdbId }).map((v) => v.quality))];
+  });
+
 // ---------------------------------------------------------------------------
 // Urmărirea serialelor (vezi show-watch.ts)
 // ---------------------------------------------------------------------------

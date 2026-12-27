@@ -10,11 +10,16 @@ import type { PlexItemLink } from "../services/plex-library";
 const dir = mkdtempSync(join(tmpdir(), "faikkitbox-test-"));
 const dbFile = join(dir, "test.db");
 process.env.FAIKKITBOX_DB_PATH = dbFile;
+process.env.MEDIA_SERIES_PATH = "/m";
 
 // Plex și TMDB sunt simulate: testul alege ce „a indexat Plex" și câte
 // episoade „au fost difuzate", fără nicio cerere în rețea.
 vi.mock("../services/plex-library", () => ({ findPlexSeasonLinks: vi.fn() }));
 vi.mock("../tmdb/tmdb.functions", () => ({ getTmdbAllSeasonsInternal: vi.fn() }));
+vi.mock("../qbit-config", () => ({ qbitEnv: () => ({ url: "x", user: "u", pass: "p" }) }));
+vi.mock("../qbit-client", () => ({ qbitContentPath: async () => "/m/pack" }));
+vi.mock("../activity-log", () => ({ logActivity: vi.fn() }));
+vi.mock("../watcher/poke", () => ({ pokeWatcher: vi.fn() }));
 
 type MediaModule = typeof import("./media");
 type DbModule = typeof import("../db");
@@ -322,5 +327,26 @@ describe("resolveSeasonPackPlexLinks", () => {
 
     expect(await media.resolveSeasonPackPlexLinks(HASH)).toBe(false);
     expect(findPlexSeasonLinks).not.toHaveBeenCalled();
+  });
+});
+
+describe("pachet peste episoade descărcate separat", () => {
+  it("mută episodul pe pachet și pune torrentul vechi la șters", async () => {
+    const parent = insertShow();
+    insertPack({ parentId: parent });
+    const id = insertEpisode({ parentId: parent, episode: 1, plexKey: "rk-1", hash: "single" });
+    db.prepare("UPDATE media SET torrent_name = 'Severance.S02E01.720p' WHERE id = ?").run(id);
+    plexHas([1, 2]);
+    tmdbAired(2);
+
+    expect(await media.resolveSeasonPackPlexLinks(HASH)).toBe(true);
+
+    const eps = episodeRows();
+    expect(eps.map((r) => [r.id === id, r.torrent_hash])).toEqual([
+      [true, HASH],
+      [false, HASH],
+    ]);
+    const queued = db.prepare("SELECT torrent_hash FROM replaced_torrents").all();
+    expect(queued).toEqual([{ torrent_hash: "single" }]);
   });
 });

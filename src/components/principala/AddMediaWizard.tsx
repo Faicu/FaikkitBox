@@ -4,6 +4,7 @@ import { Loader2, ArrowLeft, Check } from "lucide-react";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { adminStatusQuery } from "@/lib/queries";
+import { parseSeasonEpisodeFromName } from "@/lib/media/torrent-name-parse";
 import type { TmdbSearchResult } from "@/lib/tmdb/tmdb.functions";
 import { SearchStep } from "./wizard/SearchStep";
 import { ResultStep } from "./wizard/ResultStep";
@@ -45,7 +46,7 @@ export function AddMediaWizard({
   // Hook-urile înaintea efectelor care le folosesc (`selectItem`, în efectul
   // de deschidere prefill).
   const { onQueryChange, selectItem } = useWizardData(dispatch);
-  const { downloadOne, toggleMovieWatch } = useWizardDownload({ state, dispatch, isTv });
+  const { downloadOne, toggleMovieWatch } = useWizardDownload({ state, dispatch, isTv, isAdmin });
 
   function handleClose() {
     dispatch({ type: "RESET" });
@@ -179,6 +180,12 @@ export function AddMediaWizard({
                 season={confirmTorrent.season}
                 episode={confirmTorrent.episode}
                 isSeasonPack={confirmTorrent.isSeasonPack}
+                packEpisodes={
+                  confirmTorrent.isSeasonPack &&
+                  !parseSeasonEpisodeFromName(confirmTorrent.torrent.name)?.seasonEnd
+                    ? (state.plexBySeason.get(confirmTorrent.season ?? -1) ?? []).map((e) => e.num)
+                    : []
+                }
                 ownedQualities={!isTv ? (checkResult?.plexQualities ?? []) : []}
                 busy={busy}
                 onCancel={goBack}

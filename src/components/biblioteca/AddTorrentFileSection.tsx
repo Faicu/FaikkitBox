@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { ChevronRight, FileUp } from "lucide-react";
 
 import { adminStatusQuery } from "@/lib/queries";
+import { OwnedMovieWarning } from "@/components/filelist/OwnedMovieWarning";
 import { addTorrentFile, type TorrentFileResult } from "@/lib/filelist/torrent-file.functions";
 import { formatBytes } from "@/lib/format";
 import { mediaLabel } from "@/lib/media/title-label";
@@ -208,6 +209,10 @@ export function AddTorrentFileSection({ onAdded }: { onAdded: (mediaId: number) 
                 )}
               </div>
             </div>
+          )}
+
+          {preview && (
+            <OwnedMovieWarning owned={preview.ownedQualities} quality={preview.quality} />
           )}
 
           {preview?.needsSeason && (

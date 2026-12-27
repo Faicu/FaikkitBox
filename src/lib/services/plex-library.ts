@@ -295,6 +295,8 @@ export async function findPlexEpisodeLink(
 export async function findPlexSeasonLinks(
   show: PlexLookup,
   season: number,
+  // Doar episoadele care au un fișier înăuntru, cu calitatea acelui fișier.
+  contentPath?: string,
 ): Promise<Map<number, PlexItemLink> | null> {
   const token = process.env.PLEX_TOKEN;
   const base = process.env.PLEX_URL;
@@ -308,6 +310,17 @@ export async function findPlexSeasonLinks(
     for (const e of episodesMd) {
       const num = Number(e.index);
       if (!num || !e.ratingKey) continue;
+      if (contentPath) {
+        // Fără fișiere raportate nu știm că e al nostru — aici urmează o
+        // ștergere, deci nu presupunem.
+        const inside = (e.Media ?? []).some((v) =>
+          (v.Part ?? []).some((p) => p.file?.startsWith(`${contentPath}/`)),
+        );
+        if (!inside) continue;
+        const link = versionLinkFromItem(e, contentPath, null);
+        if (link) links.set(num, link);
+        continue;
+      }
       links.set(num, {
         ratingKey: String(e.ratingKey),
         quality: plexQualityFromMedia(e.Media?.[0]),

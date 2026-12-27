@@ -15,7 +15,13 @@ import {
 
 import type { FilelistTorrent } from "@/lib/filelist.functions";
 import { formatBytes } from "@/lib/format";
-import { searchLibraryTitles, type LibraryTitleMatch } from "@/lib/media/media.functions";
+import {
+  getOwnedMovieQualities,
+  searchLibraryTitles,
+  type LibraryTitleMatch,
+} from "@/lib/media/media.functions";
+import { detectTorrentQuality } from "@/lib/media/torrent-quality";
+import { OwnedMovieWarning } from "./OwnedMovieWarning";
 import type { DownloadMediaContext } from "./use-download";
 
 // ---------------------------------------------------------------------------
@@ -63,11 +69,28 @@ export function DownloadConfirmFields({
   actions?: React.ReactNode;
 }) {
   const searchFn = useServerFn(searchLibraryTitles);
+  const ownedFn = useServerFn(getOwnedMovieQualities);
+  const [owned, setOwned] = useState<string[]>([]);
   const [linkQuery, setLinkQuery] = useState("");
   const [linkResults, setLinkResults] = useState<LibraryTitleMatch[]>([]);
   const [linkSearching, setLinkSearching] = useState(false);
   const [linkedTitle, setLinkedTitle] = useState<LibraryTitleMatch | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Doar la căutarea manuală; wizard-ul are propriile mesaje.
+  const manualImdb = allowLinking ? torrent.imdb : null;
+  useEffect(() => {
+    if (!manualImdb) return;
+    let cancelled = false;
+    ownedFn({ data: { imdbId: manualImdb } })
+      .then((q) => !cancelled && setOwned(q))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // `ownedFn` își schimbă identitatea la fiecare randare.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [manualImdb]);
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -141,6 +164,8 @@ export function DownloadConfirmFields({
           )}
         </div>
       </div>
+
+      <OwnedMovieWarning owned={owned} quality={detectTorrentQuality(torrent.name)} />
 
       {allowLinking && (
         <div className="space-y-1.5">

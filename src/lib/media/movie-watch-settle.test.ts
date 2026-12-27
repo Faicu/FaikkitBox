@@ -61,4 +61,13 @@ describe("urmărirea unui film descărcat pe alt drum", () => {
     await setMovieWatchCore({ tmdbId: 3, enabled: false });
     expect(wanted(3)).toBeUndefined();
   });
+
+  it("un film deținut se poate urmări doar la altă calitate", async () => {
+    download(4, "Film.1080p");
+    await expect(
+      setMovieWatchCore({ tmdbId: 4, enabled: true, quality: "1080p", title: "Film" }),
+    ).rejects.toThrow("Ai deja filmul la 1080p");
+    await watch(4);
+    expect(fallbackOf(wanted(4)!.mediaId)).toBeNull();
+  });
 });

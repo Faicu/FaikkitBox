@@ -24,6 +24,7 @@ export function ConfirmStep({
   episode,
   isSeasonPack,
   ownedQualities,
+  packEpisodes,
   busy,
   onCancel,
   onConfirm,
@@ -42,6 +43,8 @@ export function ConfirmStep({
   isSeasonPack: boolean;
   // Calitățile filmului deja în Plex; goală la filme noi și la seriale.
   ownedQualities: string[];
+  // Episoadele sezonului deja în Plex, la un pachet de un singur sezon.
+  packEpisodes: number[];
   busy: boolean;
   onCancel: () => void;
   onConfirm: () => void;
@@ -64,6 +67,14 @@ export function ConfirmStep({
         onNo={() => onDeclineHdr(sdrQuality)}
       />
     ) : null;
+
+  const packWarning = packEpisodes.length > 0 && (
+    <div className="rounded-lg bg-amber-500/10 px-2 py-1.5 text-xs text-amber-300">
+      Ai deja {packEpisodes.map((n) => `E${String(n).padStart(2, "0")}`).join(", ")}. Episoadele
+      descărcate separat vor fi înlocuite de cele din pachet și șterse (nu mai devreme de 48 de ore
+      de la descărcarea lor).
+    </div>
+  );
 
   if (!isAdmin) {
     const latin = isLatinTitle(originalTitle);
@@ -91,6 +102,7 @@ export function ConfirmStep({
             </div>
           )}
         </div>
+        {packWarning}
         {hdrQuestion ?? (
           <div className="flex gap-2">
             <button
@@ -118,6 +130,7 @@ export function ConfirmStep({
   return (
     <div className="animate-in fade-in slide-in-from-right-2 duration-200 space-y-4">
       <div className="text-sm font-semibold">Confirmare descărcare</div>
+      {packWarning}
       <DownloadConfirmFields
         torrent={torrent}
         label={label}

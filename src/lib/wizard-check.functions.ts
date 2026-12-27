@@ -72,6 +72,19 @@ export const checkTitleForWizard = createServerFn({ method: "GET" })
       }),
     ]);
 
+    // Plex oprit sau fără răspuns: ce știe aplicația, ca să nu ofere ce ai deja.
+    const { ownedMovieVersions } = await import("./media/owned-movie");
+    const ownedInDb =
+      data.mediaType === "movie" && !plexRes?.found
+        ? [
+            ...new Set(
+              ownedMovieVersions({ tmdbId: data.tmdbId })
+                .filter((v) => v.linked)
+                .map((v) => v.quality),
+            ),
+          ]
+        : [];
+
     const downloadingEntries = await getDownloadingMediaForTmdbIdCore(data.tmdbId, data.mediaType);
 
     // canManage calculat aici, unde e sesiunea — clientul primește un boolean.
@@ -125,8 +138,8 @@ export const checkTitleForWizard = createServerFn({ method: "GET" })
     return {
       details,
       originalTitle,
-      plexFound: !!plexRes?.found,
-      plexQualities: plexRes?.qualities ?? [],
+      plexFound: !!plexRes?.found || ownedInDb.length > 0,
+      plexQualities: plexRes?.found ? plexRes.qualities : ownedInDb,
       torrents,
       seasons,
       seasonSchema,

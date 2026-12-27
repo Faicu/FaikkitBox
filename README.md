@@ -163,6 +163,10 @@ Detectarea:
 
 **În Bibliotecă**, versiunile unui film stau pe un singur rând; în detalii alegi versiunea (calitate și mărime) și o ștergi separat.
 
+**La seriale există o singură calitate.** Un pachet de un singur sezon ia locul episoadelor descărcate separat: după ce Plex vede copia lor din pachet, rândurile trec pe pachet, iar torrentele vechi se șterg (nu mai devreme de 48h de la descărcare — tabela `replaced_torrents`, sarcina „Ștergeri programate”).
+
+**Un film deținut se poate urmări** la o calitate pe care n-o ai.
+
 **În wizard**, `qualityDirection` compară cu cea mai bună calitate deținută: cu 4K HDR + 720p în bibliotecă, un 1080p e downgrade.
 
 ---
@@ -528,4 +532,3 @@ Vezi `CLAUDE.md` — orice modificare de cod e urmată de secvența din [Deploy]
 ## Plan de viitor
 
 - **Calități multiple la seriale.** Deocamdată un episod sau un pachet de sezon are o singură calitate; la filme se pot avea mai multe.
-- **Pachet de sezon peste episoade deja deținute.** Episoadele vechi rămân legate de torrentul lor, iar copiile din pachet ocupă spațiu fără să apară în aplicație. Variantă de rezolvare: din pachet nu se descarcă episoadele deja deținute.

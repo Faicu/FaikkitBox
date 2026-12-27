@@ -7,6 +7,8 @@ import {
 } from "../plex-refresh";
 import { deleteMediaByTorrentHash } from "../media/media";
 import {
+  forgetReplacedTorrent,
+  listDueReplaced,
   listDueDeletions,
   scheduledDeletion,
   torrentLabel,
@@ -127,6 +129,27 @@ export async function runDueDeletions(
       errors.push(
         `${label ?? torrentLabel(due.torrentHash)}: ${e instanceof Error ? e.message : String(e)}`,
       );
+    }
+  }
+  // Torrentele de episod înlocuite de un pachet de sezon.
+  for (const { torrentHash, label } of listDueReplaced(nowMs)) {
+    try {
+      if (finalizingHashes().has(torrentHash)) continue;
+      // Readăugat între timp: are iar un rând, deci nu mai e „înlocuit”.
+      if (getDb().prepare("SELECT 1 FROM media WHERE torrent_hash = ?").get(torrentHash)) {
+        forgetReplacedTorrent(torrentHash);
+        continue;
+      }
+      await deleteTorrentNow({ torrent_hash: torrentHash, media_type: "episode", imdb_id: null });
+      forgetReplacedTorrent(torrentHash);
+      await logActivity("title_delete", `Șters, înlocuit de pachetul de sezon: ${label}`, {
+        torrentHash,
+        action: "deleted_replaced",
+      });
+      deleted.push(label);
+    } catch (e) {
+      console.warn(`[scheduled-delete] Ștergerea ${torrentHash} a eșuat:`, e);
+      errors.push(`${label}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
   return { deleted, errors };
