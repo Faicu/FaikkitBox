@@ -11,9 +11,11 @@ import {
   diskIssues,
   issueText,
   parseMounts,
+  plexStaleDisks,
   realMount,
   type DiskIssue,
 } from "./disk-health";
+import { readPlexMountInfo } from "./plex-mounts.server";
 
 const TTL_MS = 5000;
 const PROBE_TIMEOUT_MS = 8000;
@@ -69,6 +71,14 @@ async function recoveryIssues(broken: DiskIssue[]): Promise<DiskIssue[]> {
   return out;
 }
 
+// Ce vede Plex, pentru discurile care aici sunt în regulă.
+async function plexViewIssues(known: DiskIssue[]): Promise<DiskIssue[]> {
+  const plex = await readPlexMountInfo();
+  if (!plex) return [];
+  const host = await readFile("/proc/self/mountinfo", "utf8");
+  return plexStaleDisks(host, plex).filter((i) => !known.some((k) => k.mount === i.mount));
+}
+
 async function check(): Promise<DiskIssue[]> {
   try {
     let mounts = await readMounts();
@@ -95,7 +105,8 @@ async function check(): Promise<DiskIssue[]> {
         ),
       ),
     });
-    return [...broken, ...(await recoveryIssues(broken))];
+    const known = [...broken, ...(await recoveryIssues(broken))];
+    return [...known, ...(await plexViewIssues(known))];
   } catch (e) {
     // Fără date nu blocăm: o eroare de citire n-ar mai lăsa pe nimeni în aplicație.
     console.warn("[disk-health] Starea discurilor nu s-a putut citi:", e);

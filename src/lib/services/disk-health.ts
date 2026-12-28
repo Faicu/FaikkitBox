@@ -38,6 +38,29 @@ export function realMount(mounts: MountEntry[], mount: string): MountEntry | und
   return mounts.filter((m) => m.mount === mount && m.fstype !== "autofs").at(-1);
 }
 
+// Din mountinfo: `dev` (major:minor) spune de pe ce disc e de fapt un folder.
+export function parseMountInfo(raw: string): Array<{ dev: string; mount: string; fstype: string }> {
+  return raw
+    .split("\n")
+    .map((line) => line.split(" "))
+    .filter((p) => p.includes("-"))
+    .map((p) => ({ dev: p[2], mount: p[4], fstype: p[p.indexOf("-") + 1] }));
+}
+
+// Discurile montate aici pe care Plex le vede de pe alt device: containerul a
+// pornit înaintea montării (sau discul a fost remontat) și are folderul vechi.
+export function plexStaleDisks(hostInfo: string, plexInfo: string): DiskIssue[] {
+  const real = (raw: string) => parseMountInfo(raw).filter((m) => m.fstype !== "autofs");
+  const host = real(hostInfo);
+  const plex = real(plexInfo);
+  return DISK_MOUNTS.flatMap(({ mount, label }) => {
+    const dev = host.filter((m) => m.mount === mount).at(-1)?.dev;
+    if (mount === "/" || !dev) return [];
+    const stale = plex.some((m) => m.mount.startsWith(`${mount}/`) && m.dev !== dev);
+    return stale ? [{ mount, label, kind: "plex" as const }] : [];
+  });
+}
+
 // ext4 după o eroare: `ro`, iar pe kernelurile noi și `emergency_ro`/`shutdown`.
 const BROKEN_OPTIONS = ["ro", "emergency_ro", "shutdown"];
 // Bitul NVMe de temperatură: discul cald nu blochează aplicația.

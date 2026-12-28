@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diskIssues, issueText, parseMounts } from "./disk-health";
+import { diskIssues, issueText, parseMounts, plexStaleDisks } from "./disk-health";
 import type { SmartSummary } from "./host-rates";
 
 const ROOT = "/dev/nvme1n1p2 / ext4 rw,relatime 0 0";
@@ -43,5 +43,25 @@ describe("diskIssues", () => {
     expect(run([ROOT, SSD, HDD], { nvme0n1: { passed: false, criticalWarning: 6 } })).toHaveLength(
       1,
     );
+  });
+});
+
+describe("plexStaleDisks", () => {
+  const info = (dev: string, mount: string, fstype = "ext4") =>
+    `1 2 ${dev} / ${mount} rw shared:1 - ${fstype} src rw`;
+  const host = [
+    info("0:45", "/media/hddextern", "autofs"),
+    info("8:1", "/media/hddextern", "fuseblk"),
+    info("259:0", "/media/ssd2tb"),
+  ].join("\n");
+  const hdd = info("8:1", "/media/hddextern/Filme", "fuseblk");
+  const stale = (ssdDev: string) =>
+    plexStaleDisks(host, [hdd, info(ssdDev, "/media/ssd2tb/Filme")].join("\n")).map(issueText);
+
+  it("Plex pe același disc = în regulă", () => {
+    expect(stale("259:0")).toEqual([]);
+  });
+  it("Plex rămas pe folderul gol de pe discul de sistem", () => {
+    expect(stale("259:2")).toEqual(["M.2 2TB: montat, dar Plex trebuie repornit"]);
   });
 });

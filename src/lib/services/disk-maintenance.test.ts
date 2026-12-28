@@ -11,6 +11,8 @@ vi.mock("./disk-health", async (o) => ({
   diskIssues: () => [],
 }));
 
+vi.mock("./plex-mounts.server", () => ({ readPlexMountInfo: async () => null }));
+
 const { getDb } = await import("../db");
 const { getDiskIssues } = await import("./disk-health.server");
 

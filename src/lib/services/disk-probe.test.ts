@@ -11,6 +11,7 @@ vi.mock("node:fs", async (o) => ({
   existsSync: () => false,
 }));
 vi.mock("./host-sensors.server", () => ({ readSmart: async () => ({}) }));
+vi.mock("./plex-mounts.server", () => ({ readPlexMountInfo: async () => null }));
 vi.mock("../db", () => ({ getDb: () => ({ prepare: () => ({ get: () => undefined }) }) }));
 
 describe("HDD extern scos", () => {
