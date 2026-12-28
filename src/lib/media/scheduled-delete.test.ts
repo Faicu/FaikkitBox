@@ -10,6 +10,8 @@ const dbFile = join(dir, "test.db");
 process.env.FAIKKITBOX_DB_PATH = dbFile;
 
 // Execuția propriu-zisă (qBittorrent, Plex, disc) nu iese din test.
+// Fără discuri reale (ex. în CI) garda ar refuza ștergerea.
+vi.mock("../services/disk-health.server", () => ({ assertDisksOk: async () => {} }));
 vi.mock("../qbit-client", () => ({
   qbitLogin: vi.fn().mockResolvedValue("SID=x"),
   qbitTorrentRootPath: vi.fn().mockResolvedValue(null),

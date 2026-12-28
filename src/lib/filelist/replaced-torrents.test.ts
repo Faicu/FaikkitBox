@@ -11,6 +11,8 @@ const unregistered = new Set<string>();
 const deletedFromQbit: string[] = [];
 const completedAt = new Map<string, number>();
 
+// Fără discuri reale (ex. în CI) garda ar refuza ștergerea.
+vi.mock("../services/disk-health.server", () => ({ assertDisksOk: async () => {} }));
 vi.mock("../services/qbit-tracker-check", () => ({
   isUnregistered: async (hash: string) => unregistered.has(hash),
 }));
