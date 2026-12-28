@@ -80,6 +80,14 @@ export function TitleDetailDrawer({
     },
   });
   const d = detail.data?.status === "ok" ? detail.data.detail : null;
+
+  // Rândul deschis poate dispărea sub ochii tăi („Pachet complet” devine
+  // episoade când se termină) — înapoi la titlul de bază.
+  if (detail.data?.status === "error" && (openEpisodeId != null || versionId != null)) {
+    setOpenEpisode(null);
+    setOpenVersion(null);
+    queryClient.invalidateQueries({ queryKey: ["plexTitleDetail"] });
+  }
   const watchedEpisodes = d?.episodes.filter((e) => e.watchedByMe).length ?? 0;
 
   function invalidateAfterMutation() {
