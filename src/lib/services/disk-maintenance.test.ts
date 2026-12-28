@@ -30,21 +30,19 @@ describe("blocarea în timpul montării", () => {
   );
   beforeAll(() => expect(getDb().location()).toBe(process.env.FAIKKITBOX_DB_PATH));
 
-  it("un job de dinainte de pornirea serverului nu blochează", async () => {
-    getDb()
-      .prepare(
-        "INSERT INTO service_jobs (service, kind, status, started_at, finished_at) VALUES ('hdd', 'restart', 'interrupted', '2000-01-01T00:00:00Z', ?)",
-      )
-      .run(new Date().toISOString());
-    expect(await kinds()).toEqual([]);
-  });
-
-  it("ține până reușește un restart Plex", async () => {
+  it("ține doar cât rulează montarea", async () => {
     job("ssd", "running");
     expect(await kinds()).toEqual(["recovering"]);
     getDb().prepare("UPDATE service_jobs SET status = 'failed'").run();
-    expect(await kinds()).toEqual(["plex"]);
-    job("plex", "ok");
+    expect(await kinds()).toEqual([]);
+  });
+
+  it("un job rămas în curs de dinainte de boot nu blochează", async () => {
+    getDb()
+      .prepare(
+        "INSERT INTO service_jobs (service, kind, status, started_at) VALUES ('hdd', 'restart', 'running', '2000-01-01T00:00:00Z')",
+      )
+      .run();
     expect(await kinds()).toEqual([]);
   });
 });

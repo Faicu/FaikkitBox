@@ -56,7 +56,9 @@ export function plexStaleDisks(hostInfo: string, plexInfo: string): DiskIssue[] 
   return DISK_MOUNTS.flatMap(({ mount, label }) => {
     const dev = host.filter((m) => m.mount === mount).at(-1)?.dev;
     if (mount === "/" || !dev) return [];
-    const stale = plex.some((m) => m.mount.startsWith(`${mount}/`) && m.dev !== dev);
+    const stale = plex.some(
+      (m) => (m.mount === mount || m.mount.startsWith(`${mount}/`)) && m.dev !== dev,
+    );
     return stale ? [{ mount, label, kind: "plex" as const }] : [];
   });
 }

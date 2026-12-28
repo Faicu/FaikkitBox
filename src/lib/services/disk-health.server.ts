@@ -38,8 +38,8 @@ const readMounts = async () => parseMounts(await readFile("/proc/self/mounts", "
 
 const JOB_MOUNTS = { ssd: "/media/ssd2tb", hdd: "/media/hddextern" } as const;
 
-// Între montare și repornirea Plex aplicația rămâne blocată: o scanare ar vedea
-// încă folderul gol. Din DB, ca să ajungă la ambele copii ale modulului.
+// Cât rulează montarea din meniu aplicația rămâne blocată; după ea decide ce
+// vede Plex (plexViewIssues). Din DB, ca să ajungă la ambele copii ale modulului.
 async function recoveryIssues(broken: DiskIssue[]): Promise<DiskIssue[]> {
   const out: DiskIssue[] = [];
   try {
@@ -48,22 +48,14 @@ async function recoveryIssues(broken: DiskIssue[]): Promise<DiskIssue[]> {
     for (const [service, mount] of Object.entries(JOB_MOUNTS)) {
       const job = db
         .prepare(
-          "SELECT id, status, started_at FROM service_jobs WHERE service = ? ORDER BY id DESC LIMIT 1",
+          "SELECT status, started_at FROM service_jobs WHERE service = ? ORDER BY id DESC LIMIT 1",
         )
-        .get(service) as { id: number; status: string; started_at: string } | undefined;
-      if (!job || job.status === "ok" || broken.some((i) => i.mount === mount)) continue;
-      // Jobul de dinainte de pornirea serverului nu mai contează: Plex a pornit
-      // din nou (un job întrerupt primește `finished_at` abia după boot).
+        .get(service) as { status: string; started_at: string } | undefined;
+      if (job?.status !== "running" || broken.some((i) => i.mount === mount)) continue;
+      // Rămas „running” de dinainte de boot: procesul lui nu mai există.
       if (Date.parse(job.started_at) < Date.now() - uptime() * 1000) continue;
       const label = DISK_MOUNTS.find((d) => d.mount === mount)!.label;
-      if (job.status === "running") {
-        out.push({ mount, label, kind: "recovering" });
-        continue;
-      }
-      const restarted = db
-        .prepare("SELECT 1 FROM service_jobs WHERE service = 'plex' AND status = 'ok' AND id > ?")
-        .get(job.id);
-      if (!restarted) out.push({ mount, label, kind: "plex" });
+      out.push({ mount, label, kind: "recovering" });
     }
   } catch (e) {
     console.warn("[disk-health] Starea montărilor din aplicație nu s-a putut citi:", e);
