@@ -3,8 +3,16 @@
 
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
+import { uptime } from "node:os";
 import { DISK_MOUNTS } from "./host-rates";
-import { DISK_BLOCK_MESSAGE, diskProblems, parseMounts, realMount } from "./disk-health";
+import {
+  DISK_BLOCK_MESSAGE,
+  diskIssues,
+  issueText,
+  parseMounts,
+  realMount,
+  type DiskIssue,
+} from "./disk-health";
 
 const TTL_MS = 5000;
 const PROBE_TIMEOUT_MS = 8000;
@@ -25,7 +33,41 @@ async function triggerAutomount(mount: string): Promise<void> {
 
 const readMounts = async () => parseMounts(await readFile("/proc/self/mounts", "utf8"));
 
-async function check(): Promise<string[]> {
+const JOB_MOUNTS = { ssd: "/media/ssd2tb", hdd: "/media/hddextern" } as const;
+
+// Între montare și repornirea Plex aplicația rămâne blocată: o scanare ar vedea
+// încă folderul gol. Din DB, ca să ajungă la ambele copii ale modulului.
+async function recoveryIssues(broken: DiskIssue[]): Promise<DiskIssue[]> {
+  const out: DiskIssue[] = [];
+  try {
+    const { getDb } = await import("../db");
+    const db = getDb();
+    for (const [service, mount] of Object.entries(JOB_MOUNTS)) {
+      const job = db
+        .prepare(
+          "SELECT id, status, finished_at FROM service_jobs WHERE service = ? ORDER BY id DESC LIMIT 1",
+        )
+        .get(service) as { id: number; status: string; finished_at: string | null } | undefined;
+      if (!job || job.status === "ok" || broken.some((i) => i.mount === mount)) continue;
+      const label = DISK_MOUNTS.find((d) => d.mount === mount)!.label;
+      if (job.status === "running") {
+        out.push({ mount, label, kind: "recovering" });
+        continue;
+      }
+      // O repornire a serverului sau un restart Plex reușit rezolvă.
+      if (job.finished_at && Date.parse(job.finished_at) < Date.now() - uptime() * 1000) continue;
+      const restarted = db
+        .prepare("SELECT 1 FROM service_jobs WHERE service = 'plex' AND status = 'ok' AND id > ?")
+        .get(job.id);
+      if (!restarted) out.push({ mount, label, kind: "plex" });
+    }
+  } catch (e) {
+    console.warn("[disk-health] Starea montărilor din aplicație nu s-a putut citi:", e);
+  }
+  return out;
+}
+
+async function check(): Promise<DiskIssue[]> {
   try {
     let mounts = await readMounts();
     const pending = DISK_MOUNTS.filter(
@@ -36,11 +78,12 @@ async function check(): Promise<string[]> {
       mounts = await readMounts();
     }
     const { readSmart } = await import("./host-sensors.server");
-    return diskProblems({
+    const broken = diskIssues({
       mounts,
       deviceExists: (name) => existsSync(`/sys/class/block/${name}`),
       smart: await readSmart(),
     });
+    return [...broken, ...(await recoveryIssues(broken))];
   } catch (e) {
     // Fără date nu blocăm: o eroare de citire n-ar mai lăsa pe nimeni în aplicație.
     console.warn("[disk-health] Starea discurilor nu s-a putut citi:", e);
@@ -48,11 +91,15 @@ async function check(): Promise<string[]> {
   }
 }
 
-let cache: { at: number; value: Promise<string[]> } | null = null;
+let cache: { at: number; value: Promise<DiskIssue[]> } | null = null;
 
-export function getDiskProblems(): Promise<string[]> {
-  if (!cache || Date.now() - cache.at > TTL_MS) cache = { at: Date.now(), value: check() };
+export function getDiskIssues(fresh = false): Promise<DiskIssue[]> {
+  if (fresh || !cache || Date.now() - cache.at > TTL_MS) cache = { at: Date.now(), value: check() };
   return cache.value;
+}
+
+export async function getDiskProblems(): Promise<string[]> {
+  return (await getDiskIssues()).map(issueText);
 }
 
 export async function disksBroken(): Promise<boolean> {

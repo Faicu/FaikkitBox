@@ -43,30 +43,51 @@ function smartFailed(s: SmartSummary): boolean {
   return s.passed === false && s.criticalWarning !== NVME_TEMPERATURE_BIT;
 }
 
-export function diskProblems(input: {
+// `recovering`: montare în curs; `plex`: montat, dar containerele au rămas pe
+// folderul gol.
+export type DiskIssueKind = "missing" | "gone" | "readonly" | "smart" | "recovering" | "plex";
+
+export interface DiskIssue {
+  mount: string;
+  label: string;
+  kind: DiskIssueKind;
+}
+
+const KIND_TEXT: Record<DiskIssueKind, string> = {
+  missing: "nu e montat",
+  gone: "discul a dispărut din sistem",
+  readonly: "a trecut pe doar-citire",
+  smart: "SMART raportează defect",
+  recovering: "montare în curs",
+  plex: "montat, dar Plex trebuie repornit",
+};
+
+export const issueText = (i: DiskIssue) => `${i.label}: ${KIND_TEXT[i.kind]}`;
+
+export function diskIssues(input: {
   mounts: MountEntry[];
   // Există în /sys/class/block: un disc căzut poate rămâne listat ca montat.
   deviceExists: (name: string) => boolean;
   smart: Record<string, SmartSummary>;
-}): string[] {
-  const out: string[] = [];
+}): DiskIssue[] {
+  const out: DiskIssue[] = [];
   for (const { mount, label } of DISK_MOUNTS) {
     const entry = realMount(input.mounts, mount);
     if (!entry) {
-      out.push(`${label}: nu e montat`);
+      out.push({ mount, label, kind: "missing" });
       continue;
     }
     const device = entry.source.startsWith("/dev/") ? entry.source.split("/").at(-1)! : null;
     if (device && !input.deviceExists(device)) {
-      out.push(`${label}: discul a dispărut din sistem`);
+      out.push({ mount, label, kind: "gone" });
       continue;
     }
     if (entry.options.some((o) => BROKEN_OPTIONS.includes(o))) {
-      out.push(`${label}: a trecut pe doar-citire`);
+      out.push({ mount, label, kind: "readonly" });
       continue;
     }
     const smart = device ? input.smart[baseBlockDevice(device)] : undefined;
-    if (smart && smartFailed(smart)) out.push(`${label}: SMART raportează defect`);
+    if (smart && smartFailed(smart)) out.push({ mount, label, kind: "smart" });
   }
   return out;
 }

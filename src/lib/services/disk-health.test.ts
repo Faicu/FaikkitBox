@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diskProblems, parseMounts } from "./disk-health";
+import { diskIssues, issueText, parseMounts } from "./disk-health";
 import type { SmartSummary } from "./host-rates";
 
 const ROOT = "/dev/nvme1n1p2 / ext4 rw,relatime 0 0";
@@ -12,13 +12,13 @@ const run = (
   smart: Record<string, Partial<SmartSummary>> = {},
   gone: string[] = [],
 ) =>
-  diskProblems({
+  diskIssues({
     mounts: parseMounts(lines.join("\n")),
     deviceExists: (n) => !gone.includes(n),
     smart: smart as Record<string, SmartSummary>,
-  });
+  }).map(issueText);
 
-describe("diskProblems", () => {
+describe("diskIssues", () => {
   it("totul montat, fără SMART = fără probleme", () => {
     expect(run([ROOT, SSD, AUTOFS, HDD])).toEqual([]);
   });

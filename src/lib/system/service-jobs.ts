@@ -33,10 +33,25 @@ const compose = (file: string, ...args: string[]): Step => ({
   argv: ["sudo", "-n", "/usr/bin/docker", "compose", "-f", file, ...args],
 });
 
+// Montarea prin systemd (PID 1): un `mount` pornit din serviciu ar rămâne în
+// namespace-ul lui, iar Plex ar vedea tot folderul gol. Containerele se repornesc
+// ca să vadă discul; primul pas eșuat oprește restul.
+function mountSteps(unit: string): Step[] {
+  return [
+    { argv: ["sudo", "-n", "/usr/bin/systemctl", "start", unit] },
+    { argv: ["/usr/bin/systemctl", "is-active", unit] },
+    compose(PLEX_COMPOSE, "restart"),
+  ];
+}
+
 // null = acțiune inexistentă (qBittorrent nu se actualizează din aplicație;
 // repornirea Ubuntu e separată).
 export function jobSteps(service: ServiceKey, kind: JobKind): Step[] | null {
   switch (`${service}:${kind}`) {
+    case "ssd:restart":
+      return mountSteps("media-ssd2tb.mount");
+    case "hdd:restart":
+      return [...mountSteps("media-hddextern.mount"), compose(IMMICH_COMPOSE, "restart")];
     case "plex:restart":
       return [compose(PLEX_COMPOSE, "restart")];
     case "plex:update":
@@ -165,7 +180,9 @@ function jobMessage(
 ): string {
   const name = SERVICE_LABELS[service];
   let msg: string;
-  if (kind === "restart") {
+  if (service === "ssd" || service === "hdd") {
+    msg = `${name} a fost montat din aplicație`;
+  } else if (kind === "restart") {
     msg =
       service === "qbit"
         ? "qBittorrent a fost repornit (cache DNS curățat)"
@@ -256,7 +273,7 @@ async function runSteps(id: number, service: ServiceKey, kind: JobKind, steps: S
         await new Promise((r) => setTimeout(r, step.sleepMs));
         continue;
       }
-      append(`$ ${step.argv.slice(2).join(" ")}\n`);
+      append(`$ ${(step.argv[0] === "sudo" ? step.argv.slice(2) : step.argv).join(" ")}\n`);
       exitCode = await runStep(step, append);
       if (exitCode !== 0) break;
     }

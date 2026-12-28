@@ -30,6 +30,7 @@ import {
   ServiceUpdateBanner,
 } from "@/components/ServiceHeaderActions";
 import { TehnicSubNav } from "@/components/tehnic/TehnicSubNav";
+import { DiskRecovery } from "@/components/DiskRecovery";
 import { hostHistoryQuery, hostQuery, versionsQuery } from "@/lib/queries";
 import {
   DISK_MOUNTS,
@@ -99,6 +100,8 @@ function HostPage() {
       }
     >
       <TehnicSubNav />
+
+      <DiskRecovery />
 
       <ServiceUpdateBanner service="ubuntu" />
       <ServiceJobOutput service="ubuntu" />

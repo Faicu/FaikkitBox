@@ -2,7 +2,8 @@
 // comune serverului (service-jobs.ts, update-check.ts) și butoanelor
 // (ServiceHeaderActions.tsx).
 
-export type ServiceKey = "plex" | "immich" | "qbit" | "ubuntu";
+// `ssd`/`hdd`: montarea unui disc din meniul de rezolvare (disk-recovery.ts).
+export type ServiceKey = "plex" | "immich" | "qbit" | "ubuntu" | "ssd" | "hdd";
 export type JobKind = "restart" | "update";
 export type JobStatus = "running" | "ok" | "failed" | "interrupted";
 
@@ -26,9 +27,12 @@ export const SERVICE_LABELS: Record<ServiceKey, string> = {
   immich: "Immich",
   qbit: "qBittorrent",
   ubuntu: "Ubuntu",
+  ssd: "SSD 2 TB",
+  hdd: "HDD extern",
 };
 
 export function jobLabel(service: ServiceKey, kind: JobKind): string {
+  if (service === "ssd" || service === "hdd") return `Montare ${SERVICE_LABELS[service]}`;
   return `${kind === "restart" ? "Restart" : "Update"} ${SERVICE_LABELS[service]}`;
 }
 
