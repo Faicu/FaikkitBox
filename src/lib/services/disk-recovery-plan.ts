@@ -49,12 +49,14 @@ export function diskStep(issue: DiskIssue, present: boolean): DiskStep {
   if (issue.kind === "readonly" && ssd)
     return {
       title: "Verifică sistemul de fișiere",
-      text: "Doar din terminal, pe rând: e2fsck poate modifica date și te întreabă înainte. Dacă demontarea dă eroare, oprește-te acolo. La final repornește serverul.",
+      text: "Doar din terminal, pe rând: e2fsck poate modifica date și te întreabă înainte. Dacă demontarea dă eroare, oprește-te acolo. Dacă montarea de la 4 eșuează, lasă Plex oprit și nu reporni.",
       commands: [
         { note: "1", command: "sudo systemctl stop qbittorrent-nox && docker stop plex" },
         { note: "2", command: "sudo umount /media/ssd2tb" },
         { note: "3, doar dacă 2 a reușit", command: E2FSCK.command },
-        { note: "4", command: "sudo reboot" },
+        // Plex are `unless-stopped`: oprit de noi, nu pornește singur la reboot.
+        { note: "4", command: "sudo mount /media/ssd2tb && docker start plex" },
+        { note: "5", command: "sudo reboot" },
       ],
       actions: ["reboot"],
     };
@@ -72,7 +74,7 @@ export function diskStep(issue: DiskIssue, present: boolean): DiskStep {
           actions: ["mount-hdd"],
         }
       : {
-          title: "HDD-ul extern nu răspunde",
+          title: "HDD-ul extern are probleme",
           text: "Verifică întâi cablul și hubul USB, apoi repornește serverul. Dacă tot nu merge, verifică-l pe un Windows cu chkdsk X: /f.",
           commands: [{ command: "sudo reboot" }],
           actions: ["reboot"],

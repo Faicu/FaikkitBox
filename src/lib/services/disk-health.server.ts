@@ -87,7 +87,13 @@ async function check(): Promise<DiskIssue[]> {
     const broken = diskIssues({
       mounts,
       deviceExists: (name) => existsSync(`/sys/class/block/${name}`),
-      smart: await readSmart(),
+      // Numele nvme0/nvme1 se pot inversa între porniri: un fișier SMART de
+      // dinainte de boot poate fi al altui disc.
+      smart: Object.fromEntries(
+        Object.entries(await readSmart()).filter(
+          ([, s]) => s.checkedAt >= Date.now() - uptime() * 1000,
+        ),
+      ),
     });
     return [...broken, ...(await recoveryIssues(broken))];
   } catch (e) {

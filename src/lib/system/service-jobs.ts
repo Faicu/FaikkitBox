@@ -128,7 +128,7 @@ export function plexRestartExpected(now = Date.now()): boolean {
   const r = getDb()
     .prepare(
       `SELECT status, finished_at FROM service_jobs
-       WHERE service = 'plex' ORDER BY id DESC LIMIT 1`,
+       WHERE service IN ('plex', 'ssd', 'hdd') ORDER BY id DESC LIMIT 1`,
     )
     .get() as { status: string; finished_at: string | null } | undefined;
   if (!r) return false;
@@ -181,7 +181,7 @@ function jobMessage(
   const name = SERVICE_LABELS[service];
   let msg: string;
   if (service === "ssd" || service === "hdd") {
-    msg = `${name} a fost montat din aplicație`;
+    msg = `${jobLabel(service, kind)} din aplicație`;
   } else if (kind === "restart") {
     msg =
       service === "qbit"
