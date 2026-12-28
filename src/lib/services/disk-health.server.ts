@@ -7,6 +7,7 @@ import { uptime } from "node:os";
 import { DISK_MOUNTS } from "./host-rates";
 import {
   DISK_BLOCK_MESSAGE,
+  DISK_DEVICES,
   diskIssues,
   issueText,
   parseMounts,
@@ -45,17 +46,18 @@ async function recoveryIssues(broken: DiskIssue[]): Promise<DiskIssue[]> {
     for (const [service, mount] of Object.entries(JOB_MOUNTS)) {
       const job = db
         .prepare(
-          "SELECT id, status, finished_at FROM service_jobs WHERE service = ? ORDER BY id DESC LIMIT 1",
+          "SELECT id, status, started_at FROM service_jobs WHERE service = ? ORDER BY id DESC LIMIT 1",
         )
-        .get(service) as { id: number; status: string; finished_at: string | null } | undefined;
+        .get(service) as { id: number; status: string; started_at: string } | undefined;
       if (!job || job.status === "ok" || broken.some((i) => i.mount === mount)) continue;
+      // Jobul de dinainte de pornirea serverului nu mai contează: Plex a pornit
+      // din nou (un job întrerupt primește `finished_at` abia după boot).
+      if (Date.parse(job.started_at) < Date.now() - uptime() * 1000) continue;
       const label = DISK_MOUNTS.find((d) => d.mount === mount)!.label;
       if (job.status === "running") {
         out.push({ mount, label, kind: "recovering" });
         continue;
       }
-      // O repornire a serverului sau un restart Plex reușit rezolvă.
-      if (job.finished_at && Date.parse(job.finished_at) < Date.now() - uptime() * 1000) continue;
       const restarted = db
         .prepare("SELECT 1 FROM service_jobs WHERE service = 'plex' AND status = 'ok' AND id > ?")
         .get(job.id);
@@ -71,7 +73,11 @@ async function check(): Promise<DiskIssue[]> {
   try {
     let mounts = await readMounts();
     const pending = DISK_MOUNTS.filter(
-      (d) => !realMount(mounts, d.mount) && mounts.some((m) => m.mount === d.mount),
+      (d) =>
+        !realMount(mounts, d.mount) &&
+        mounts.some((m) => m.mount === d.mount) &&
+        // Fără disc, sonda ar aștepta degeaba la fiecare verificare.
+        existsSync(DISK_DEVICES[d.mount]),
     );
     if (pending.length > 0) {
       await Promise.all(pending.map((d) => triggerAutomount(d.mount)));

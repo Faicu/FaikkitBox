@@ -7,6 +7,12 @@ import { DISK_MOUNTS, type SmartSummary, baseBlockDevice } from "./host-rates";
 export const DISK_BLOCK_MESSAGE =
   "Serverul are o problemă cu un disc. Aplicația e blocată temporar. Te rog contactează-l pe Faicu.";
 
+// Numele stabil al discului: există cât îl vede sistemul, montat sau nu.
+export const DISK_DEVICES: Record<string, string> = {
+  "/media/ssd2tb": "/dev/disk/by-id/nvme-XPG_GAMMIX_S70_BLADE_2P2929A4H5HE",
+  "/media/hddextern": "/dev/disk/by-id/wwn-0x50014ee211be11fd",
+};
+
 export interface MountEntry {
   source: string;
   mount: string;

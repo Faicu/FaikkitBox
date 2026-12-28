@@ -3,14 +3,9 @@
 import { spawn, execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { DISK_MOUNTS } from "./host-rates";
-import { issueText } from "./disk-health";
+import { DISK_DEVICES, issueText } from "./disk-health";
 import { getDiskIssues } from "./disk-health.server";
 import { diskStep, type DiskAction, type DiskStep } from "./disk-recovery-plan";
-
-const DEVICES: Record<string, string> = {
-  "/media/ssd2tb": "/dev/disk/by-id/nvme-XPG_GAMMIX_S70_BLADE_2P2929A4H5HE",
-  "/media/hddextern": "/dev/disk/by-id/wwn-0x50014ee211be11fd",
-};
 
 export interface DiskReport {
   disks: Array<{ label: string; problem: string | null }>;
@@ -25,7 +20,7 @@ export async function diskReport(): Promise<DiskReport> {
       return { label, problem: issue ? issueText(issue) : null };
     }),
     steps: issues.map((i) => ({
-      ...diskStep(i, !DEVICES[i.mount] || existsSync(DEVICES[i.mount])),
+      ...diskStep(i, !DISK_DEVICES[i.mount] || existsSync(DISK_DEVICES[i.mount])),
       problem: issueText(i),
     })),
   };
@@ -78,7 +73,9 @@ export async function runDiskAction(
   const issues = await getDiskIssues(true);
   // Aceeași regulă ca butoanele din meniu, reverificată: starea se poate schimba.
   const offered = issues.some((i) =>
-    diskStep(i, !DEVICES[i.mount] || existsSync(DEVICES[i.mount])).actions.includes(action),
+    diskStep(i, !DISK_DEVICES[i.mount] || existsSync(DISK_DEVICES[i.mount])).actions.includes(
+      action,
+    ),
   );
   if (!offered) return { ok: false, error: "Acțiunea nu mai e necesară — reîncarcă starea." };
 
