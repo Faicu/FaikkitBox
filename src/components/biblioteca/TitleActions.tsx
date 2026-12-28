@@ -5,13 +5,15 @@ import { Captions, CaptionsOff, Loader2, Trash2, XCircle } from "lucide-react";
 
 import type { PlexTitleDetail } from "@/lib/services/plex-title-detail";
 import { correctSubtitleForMedia, deleteSubtitleForMedia } from "@/lib/filelist.functions";
+import { deleteScopeTexts, type DeleteScope } from "@/lib/media/delete-scope";
 import { subtitleHeadline, subtitleOutcomeTone } from "@/lib/filelist/subtitle-outcomes";
 import { ScheduledDeleteCard } from "./ScheduledDelete";
 
 export interface TitleDeleteRequest {
   mediaId: number;
   title: string;
-  isSeasonPack: boolean;
+  // Null la filme.
+  scope: DeleteScope | null;
   // Calitatea ștearsă, la un film cu mai multe versiuni; altfel null.
   versionLabel: string | null;
   isCancel: boolean;
@@ -42,6 +44,8 @@ export function TitleActions({
 
   const versionLabel = d.versions.find((v) => v.mediaId === d.mediaId)?.quality ?? null;
 
+  const scopeTexts = d.deleteScope ? deleteScopeTexts(d.deleteScope, d.show ?? d.title) : null;
+
   const requestDelete = (
     info: Pick<
       TitleDeleteRequest,
@@ -50,8 +54,8 @@ export function TitleActions({
   ) =>
     onRequestDelete({
       mediaId: d.mediaId,
-      title: d.type === "movie" ? d.title : (d.show ?? d.title),
-      isSeasonPack: d.isSeasonPack,
+      title: scopeTexts?.name ?? (d.type === "movie" ? d.title : (d.show ?? d.title)),
+      scope: d.deleteScope,
       versionLabel,
       ...info,
     });
@@ -120,6 +124,7 @@ export function TitleActions({
             at={d.deleteScheduled.at}
             byUsername={d.deleteScheduled.byUsername}
             isCancel={d.status === "downloading"}
+            includes={scopeTexts?.includes}
             onCancelled={onChanged}
             onDeleteNow={
               d.canDeleteImmediately
@@ -152,7 +157,11 @@ export function TitleActions({
                 className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/40 py-2 text-xs font-medium text-red-400 hover:bg-red-500/10 transition-colors"
               >
                 <XCircle className="h-3.5 w-3.5" />
-                {versionLabel ? `Anulează versiunea ${versionLabel}` : "Anulare"}
+                {versionLabel
+                  ? `Anulează versiunea ${versionLabel}`
+                  : scopeTexts
+                    ? `Anulează ${scopeTexts.button}`
+                    : "Anulare"}
               </button>
             )
           ) : (
@@ -199,7 +208,11 @@ export function TitleActions({
                   className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/40 py-2 text-xs font-medium text-red-400 hover:bg-red-500/10 transition-colors"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  {versionLabel ? `Șterge versiunea ${versionLabel}` : "Șterge titlul complet"}
+                  {versionLabel
+                    ? `Șterge versiunea ${versionLabel}`
+                    : scopeTexts
+                      ? `Șterge ${scopeTexts.button}`
+                      : "Șterge titlul complet"}
                 </button>
               )}
             </>

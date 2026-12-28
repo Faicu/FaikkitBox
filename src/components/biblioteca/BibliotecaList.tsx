@@ -8,6 +8,7 @@ import { Orb } from "@/components/ui/orb";
 
 import { plexLibraryBrowseQuery } from "@/lib/queries";
 import { deleteMediaEntry } from "@/lib/filelist.functions";
+import { deleteScopeTexts, type DeleteScope } from "@/lib/media/delete-scope";
 import type { PlexBrowseItem } from "@/lib/services/plex-browse";
 import { StatusBadge } from "./StatusBadge";
 import { WantedMoviesSection } from "./WantedMoviesSection";
@@ -39,7 +40,7 @@ export function BibliotecaList({
   const [confirmDeleteTitle, setConfirmDeleteTitle] = useState<{
     mediaId: number;
     title: string;
-    isSeasonPack: boolean;
+    scope: DeleteScope | null;
     versionLabel: string | null;
     isCancel: boolean;
     delay: { until: string | null } | null;
@@ -66,6 +67,15 @@ export function BibliotecaList({
     [allItems, query, sortMode],
   );
 
+  // `name` e deja în `title`; aici contează doar formulările.
+  const scopeTexts = confirmDeleteTitle?.scope
+    ? deleteScopeTexts(confirmDeleteTitle.scope, "")
+    : null;
+  const subject = scopeTexts?.subject;
+  const dialogHeading = `${confirmDeleteTitle?.isCancel ? "Anulare" : "Ștergere"} ${
+    scopeTexts?.heading ?? (confirmDeleteTitle?.isCancel ? "descărcare" : "completă")
+  }`;
+
   // `immediate` — doar adminul, ștergerea pe loc chiar înainte de termen.
   async function confirmDeleteTitleAction(immediate = false) {
     if (!confirmDeleteTitle) return;
@@ -86,6 +96,7 @@ export function BibliotecaList({
         res.scheduled.at
           ? `${isCancel ? "Anulare" : "Ștergere"} programată pentru ${deleteTimeLabel(res.scheduled.at)}`
           : "Ștergere programată la 48 h după finalizarea descărcării",
+        { description: confirmDeleteTitle.title },
       );
       return;
     }
@@ -95,7 +106,7 @@ export function BibliotecaList({
         ? "Descărcare anulată — fișiere + qBittorrent"
         : versionLabel
           ? `Versiunea ${versionLabel} ștearsă — fișiere + qBittorrent + Plex`
-          : "Titlu șters complet — fișiere + qBittorrent + Plex",
+          : `${scopeTexts?.done ?? "Titlu șters complet"} — fișiere + qBittorrent + Plex`,
     );
   }
 
@@ -262,13 +273,11 @@ export function BibliotecaList({
           >
             <div
               role="dialog"
-              aria-label="Ștergere completă"
+              aria-label={dialogHeading}
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-sm space-y-4 rounded-2xl glass-card p-5 shadow-xl animate-in fade-in-0 zoom-in-95 duration-200"
             >
-              <div className="text-sm font-semibold">
-                {confirmDeleteTitle.isCancel ? "Anulare descărcare" : "Ștergere completă"}
-              </div>
+              <div className="text-sm font-semibold">{dialogHeading}</div>
               {confirmDeleteTitle.delay &&
                 (confirmDeleteTitle.alreadyScheduled ? (
                   <p className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs leading-snug text-red-400">
@@ -282,13 +291,25 @@ export function BibliotecaList({
                   <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-snug text-amber-400">
                     {confirmDeleteTitle.delay.until
                       ? `${
-                          confirmDeleteTitle.isCancel
-                            ? "Descărcarea nu poate fi anulată pe loc"
-                            : "Titlul nu poate fi șters pe loc"
+                          subject
+                            ? `${subject} nu ${scopeTexts.plural ? "pot" : "poate"} fi ${
+                                confirmDeleteTitle.isCancel
+                                  ? scopeTexts.plural
+                                    ? "anulate"
+                                    : "anulat"
+                                  : scopeTexts.plural
+                                    ? "șterse"
+                                    : "șters"
+                              } pe loc`
+                            : confirmDeleteTitle.isCancel
+                              ? "Descărcarea nu poate fi anulată pe loc"
+                              : "Titlul nu poate fi șters pe loc"
                         } în primele 48 de ore de la finalizarea descărcării. Se va ${
                           confirmDeleteTitle.isCancel ? "anula" : "șterge"
                         } automat pe ${deleteTimeLabel(confirmDeleteTitle.delay.until)}.`
-                      : "Descărcarea nu poate fi anulată pe loc: continuă până la capăt, iar titlul se va șterge automat la 48 de ore după finalizare."}
+                      : `Descărcarea nu poate fi anulată pe loc: continuă până la capăt, iar ${
+                          subject?.toLowerCase() ?? "titlul"
+                        } se va șterge automat la 48 de ore după finalizare.`}
                   </p>
                 ))}
               <p className="whitespace-pre-line text-sm text-muted-foreground">
@@ -298,13 +319,13 @@ export function BibliotecaList({
                         ? `Anulezi descărcarea versiunii ${confirmDeleteTitle.versionLabel}? Torrentul și fișierele descărcate parțial vor fi șterse.`
                         : `Ștergi versiunea ${confirmDeleteTitle.versionLabel} din qBittorrent și de pe disk, apoi rescanezi Plex?`
                     } Celelalte versiuni rămân.\n\n${confirmDeleteTitle.title}`
-                  : confirmDeleteTitle.isCancel
-                    ? confirmDeleteTitle.isSeasonPack
-                      ? `Acest episod face parte dintr-un pachet de sezon — anularea elimină TOT pachetul (toate episoadele lui), din jurnal, din qBittorrent și fișierele descărcate parțial de pe disk.\n\n${confirmDeleteTitle.title}`
-                      : `Anulezi descărcarea titlului? Torrentul și fișierele descărcate parțial vor fi șterse din qBittorrent și de pe disk.\n\n${confirmDeleteTitle.title}`
-                    : confirmDeleteTitle.isSeasonPack
-                      ? `Acest episod face parte dintr-un pachet de sezon — ștergerea elimină TOT pachetul (toate episoadele lui), din jurnal, din qBittorrent și de pe disk, apoi rescanează Plex.\n\n${confirmDeleteTitle.title}`
-                      : `Ștergi titlul din jurnal, din qBittorrent și fișierele de pe disk, apoi rescanezi Plex?\n\n${confirmDeleteTitle.title}`}
+                  : `${
+                      confirmDeleteTitle.isCancel
+                        ? (scopeTexts?.cancelBody ??
+                          "Anulezi descărcarea titlului? Torrentul și fișierele descărcate parțial vor fi șterse din qBittorrent și de pe disk.")
+                        : (scopeTexts?.deleteBody ??
+                          "Ștergi titlul din jurnal, din qBittorrent și fișierele de pe disk, apoi rescanezi Plex?")
+                    }\n\n${confirmDeleteTitle.title}`}
               </p>
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:space-x-2">
                 <button

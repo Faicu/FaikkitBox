@@ -56,6 +56,7 @@ export function ScheduledDeleteCard({
   at,
   byUsername,
   isCancel,
+  includes,
   onCancelled,
   onDeleteNow,
 }: {
@@ -65,6 +66,8 @@ export function ScheduledDeleteCard({
   byUsername: string | null;
   // Descărcarea e încă în curs — „anulare” în loc de „ștergere”.
   isCancel: boolean;
+  // La episoade: ce cuprinde ștergerea.
+  includes?: string;
   onCancelled: () => void;
   // Doar pentru admin: deschide confirmarea ștergerii pe loc.
   onDeleteNow?: () => void;
@@ -108,6 +111,7 @@ export function ScheduledDeleteCard({
             {at == null
               ? `Ștergere programată${byUsername ? ` de ${byUsername}` : ""}; descărcarea continuă până la capăt.`
               : `${isCancel ? "Anulare" : "Ștergere"} programată${byUsername ? ` de ${byUsername}` : ""} pentru ${deleteTimeLabel(at)}.`}
+            {includes && ` ${includes}`}
           </div>
         </div>
       </div>

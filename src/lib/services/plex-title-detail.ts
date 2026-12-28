@@ -7,6 +7,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { SUBTITLE_RETRY_DAYS as RETRY_DAYS } from "../filelist/subtitle-outcomes";
 import type { FileSubtitleReport } from "../filelist/subtitle-outcomes";
 import { sqliteUtcMs } from "../format";
+import { deleteScopeOf, type DeleteScope } from "../media/delete-scope";
 import { seasonEpisodeLabel, secondaryTitle } from "../media/title-label";
 import { versionQuality } from "../media/torrent-quality";
 import {
@@ -96,8 +97,8 @@ export interface PlexTitleDetail {
     until: string;
     lastCheckedAt: string | null;
   } | null;
-  // true = intrarea e un pachet de sezon — acțiunile afectează tot pachetul.
-  isSeasonPack: boolean;
+  // La episoade: ce cuprinde ștergerea (torrentul întreg); altfel null.
+  deleteScope: DeleteScope | null;
   // true pentru cel care a adăugat titlul sau un admin.
   canManage: boolean;
   // O ștergere cerută acum doar se programează: termenul (SQLite, UTC), null
@@ -507,7 +508,14 @@ async function buildDetailFromMediaRow(
     filelistId: row.filelist_id,
     source: row.source_url ? { name: row.category_name || "Sursă", url: row.source_url } : null,
     subtitleRetry: subtitleRetryOf(row),
-    isSeasonPack: !!row.is_season_pack,
+    deleteScope:
+      isEpisode && row.torrent_hash
+        ? deleteScopeOf(
+            db
+              .prepare("SELECT season, episode, torrent_name FROM media WHERE torrent_hash = ?")
+              .all(row.torrent_hash) as unknown as Parameters<typeof deleteScopeOf>[0],
+          )
+        : null,
     canManage,
     deleteDelay: delay,
     deleteScheduled,
