@@ -50,23 +50,50 @@ export function AudienceCard({
           }
           label="Tu"
         >
-          {d.type === "tv_show"
-            ? // Pentru un serial, "văzut" n-ar spune nimic util — un episod
-              // din 36 e tot "văzut".
-              `${watchedEpisodes} din ${d.episodes.length} episoade`
-            : d.watchedByMe
-              ? d.watchedByMeAt
-                ? `văzut ${dayTimeLabel(d.watchedByMeAt)}`
-                : "văzut"
-              : d.partialByMe
-                ? `oprit la ${formatMs(d.partialByMe.offsetMs)} din ${formatMs(d.partialByMe.durationMs)} · ${dayTimeLabel(d.partialByMe.viewedAt)}`
-                : "nevăzut"}
+          {d.type === "tv_show" ? (
+            // Pentru un serial, "văzut" n-ar spune nimic util — un episod
+            // din 36 e tot "văzut".
+            `${watchedEpisodes} din ${d.episodes.length} episoade`
+          ) : d.watchedByMe ? (
+            d.watchedByMeAt ? (
+              `văzut ${dayTimeLabel(d.watchedByMeAt)}`
+            ) : (
+              "văzut"
+            )
+          ) : d.partialByMe ? (
+            <span className="font-semibold tabular-nums text-cyan-300">
+              {Math.round((progress ?? 0) * 100)}%
+            </span>
+          ) : (
+            "nevăzut"
+          )}
         </InfoRow>
+        {d.partialByMe && (
+          <div className="flex items-baseline justify-between gap-3 px-3 pb-2">
+            <span className="tabular-nums">
+              <span className="text-2xl font-bold tracking-tight text-foreground">
+                {formatMs(d.partialByMe.offsetMs)}
+              </span>
+              <span className="ml-1.5 text-muted-foreground">
+                / {formatMs(d.partialByMe.durationMs)}
+              </span>
+            </span>
+            <span className="text-[11px] text-muted-foreground">
+              {dayTimeLabel(d.partialByMe.viewedAt)}
+            </span>
+          </div>
+        )}
         {progress != null && (
           <div className="px-3 pb-2.5">
-            <div className="h-1 overflow-hidden rounded-full bg-muted">
+            <div
+              className={`rounded-full bg-muted ${d.partialByMe ? "h-1.5" : "h-1 overflow-hidden"}`}
+            >
               <div
-                className="h-full rounded-full bg-emerald-400/80"
+                className={`h-full rounded-full ${
+                  d.partialByMe
+                    ? "bg-gradient-to-r from-cyan-400 to-emerald-400 shadow-[0_0_8px_rgba(34,211,238,0.6)]"
+                    : "bg-emerald-400/80"
+                }`}
                 style={{ width: `${progress * 100}%` }}
               />
             </div>
