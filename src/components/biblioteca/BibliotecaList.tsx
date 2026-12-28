@@ -96,7 +96,7 @@ export function BibliotecaList({
         res.scheduled.at
           ? `${isCancel ? "Anulare" : "Ștergere"} programată pentru ${deleteTimeLabel(res.scheduled.at)}`
           : "Ștergere programată la 48 h după finalizarea descărcării",
-        { description: confirmDeleteTitle.title },
+        scopeTexts ? { description: confirmDeleteTitle.title } : undefined,
       );
       return;
     }
@@ -107,6 +107,7 @@ export function BibliotecaList({
         : versionLabel
           ? `Versiunea ${versionLabel} ștearsă — fișiere + qBittorrent + Plex`
           : `${scopeTexts?.done ?? "Titlu șters complet"} — fișiere + qBittorrent + Plex`,
+      isCancel && scopeTexts ? { description: confirmDeleteTitle.title } : undefined,
     );
   }
 
@@ -304,12 +305,12 @@ export function BibliotecaList({
                             : confirmDeleteTitle.isCancel
                               ? "Descărcarea nu poate fi anulată pe loc"
                               : "Titlul nu poate fi șters pe loc"
-                        } în primele 48 de ore de la finalizarea descărcării. Se va ${
+                        } în primele 48 de ore de la finalizarea descărcării. Se ${scopeTexts?.plural ? "vor" : "va"} ${
                           confirmDeleteTitle.isCancel ? "anula" : "șterge"
                         } automat pe ${deleteTimeLabel(confirmDeleteTitle.delay.until)}.`
                       : `Descărcarea nu poate fi anulată pe loc: continuă până la capăt, iar ${
                           subject?.toLowerCase() ?? "titlul"
-                        } se va șterge automat la 48 de ore după finalizare.`}
+                        } se ${scopeTexts?.plural ? "vor" : "va"} șterge automat la 48 de ore după finalizare.`}
                   </p>
                 ))}
               <p className="whitespace-pre-line text-sm text-muted-foreground">

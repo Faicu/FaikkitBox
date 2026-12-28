@@ -49,13 +49,16 @@ export function deleteScopeOf(
 
 const range = (n: number[]) => (n.length > 1 ? `${n[0]}–${n[n.length - 1]}` : `${n[0]}`);
 
+// „18 episoade”, dar „28 de episoade”.
+const needsDe = (n: number) => n % 100 === 0 || n % 100 >= 20;
+
 export function deleteScopeTexts(scope: DeleteScope, show: string) {
   const many = scope.kind === "pack" ? scope.seasons.length > 1 : scope.episodes.length > 1;
   const count =
     scope.kind === "pack" && scope.episodes != null
       ? scope.episodes === 1
         ? "1 episod"
-        : `${scope.episodes} episoade`
+        : `${scope.episodes}${needsDe(scope.episodes) ? " de" : ""} episoade`
       : null;
 
   if (scope.kind === "episodes") {

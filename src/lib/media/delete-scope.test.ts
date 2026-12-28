@@ -17,6 +17,13 @@ describe("deleteScopeOf", () => {
     expect(t.name).toBe("Loki — Sezonul 1");
   });
 
+  it("„de” de la 20 în sus", () => {
+    const button = (episodes: number) =>
+      deleteScopeTexts({ kind: "pack", seasons: [2], episodes }, "Show").button;
+    expect(button(18)).toBe("sezonul 2 (18 episoade)");
+    expect(button(28)).toBe("sezonul 2 (28 de episoade)");
+  });
+
   it("pachet în desfacere: fără număr de episoade", () => {
     const rows = [row(1, null, "Loki.S01.2160p"), row(1, 1, "Loki.S01.2160p")];
     expect(deleteScopeOf(rows)).toEqual({ kind: "pack", seasons: [1], episodes: null });
