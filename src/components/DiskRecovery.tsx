@@ -94,19 +94,22 @@ export function DiskRecovery() {
         <div key={s.problem} className="space-y-2 rounded-xl border border-red-500/30 p-3">
           <div className="text-sm font-medium">{s.title}</div>
           <p className="text-xs text-muted-foreground">{s.text}</p>
-          {s.commands && (
-            <div className="relative rounded-lg bg-black/40 p-2 pr-10">
-              <pre className="whitespace-pre-wrap break-all text-[11px]">{s.commands}</pre>
-              <button
-                type="button"
-                aria-label="Copiază comenzile"
-                onClick={() => void copy(s.commands!)}
-                className="absolute right-2 top-2 text-muted-foreground hover:text-foreground"
-              >
-                <Copy className="h-4 w-4" />
-              </button>
+          {s.commands?.map((c) => (
+            <div key={c.command} className="space-y-1">
+              {c.note && <div className="text-[11px] text-muted-foreground">{c.note}</div>}
+              <div className="relative rounded-lg bg-black/40 p-2 pr-10">
+                <pre className="whitespace-pre-wrap break-all text-[11px]">{c.command}</pre>
+                <button
+                  type="button"
+                  aria-label="Copiază comanda"
+                  onClick={() => void copy(c.command)}
+                  className="absolute right-2 top-2 text-muted-foreground hover:text-foreground"
+                >
+                  <Copy className="h-4 w-4" />
+                </button>
+              </div>
             </div>
-          )}
+          ))}
           <div className="flex flex-wrap gap-2">
             {s.actions.map((a) => (
               <button
