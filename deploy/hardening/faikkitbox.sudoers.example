@@ -47,6 +47,6 @@ Cmnd_Alias FKB_NET = /usr/sbin/ethtool eth0, \
 # Meniul de rezolvare a discurilor din pagina Sistem (disk-recovery.ts).
 Cmnd_Alias FKB_DISK = /usr/bin/systemctl start media-ssd2tb.mount, \
                       /usr/bin/systemctl start media-hddextern.mount, \
-                      /usr/bin/journalctl -k -b 0 -n 2000 --no-pager
+                      /usr/bin/journalctl -k -b 0 --no-pager
 
 faikkitbox ALL=(root) NOPASSWD: FKB_APT, FKB_SVC, FKB_DNS, FKB_REBOOT, FKB_PLEX, FKB_IMMICH, FKB_NET, FKB_DISK

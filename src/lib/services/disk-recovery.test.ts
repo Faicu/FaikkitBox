@@ -11,7 +11,7 @@ vi.mock("node:fs", async (o) => ({
 }));
 vi.mock("../system/service-jobs", () => ({ startServiceJob, JobRejected: class extends Error {} }));
 
-const { runDiskAction } = await import("./disk-recovery.server");
+const { runDiskAction, isDiskErrorLine } = await import("./disk-recovery.server");
 const { jobSteps } =
   await vi.importActual<typeof import("../system/service-jobs")>("../system/service-jobs");
 
@@ -23,6 +23,13 @@ beforeEach(() => {
 });
 
 describe("meniul de discuri", () => {
+  it("arată erorile de disc, nu rândurile normale de pornire", () => {
+    expect(isDiskErrorLine("nvme nvme0: Device not ready; aborting reset, CSTS=0x1")).toBe(true);
+    expect(isDiskErrorLine("nvme 0000:01:00.0: probe with driver nvme failed")).toBe(true);
+    expect(isDiskErrorLine("nvme nvme0: 16/0/0 default/read/poll queues")).toBe(false);
+    expect(isDiskErrorLine("sd 0:0:0:0: [sda] Write Protect is off")).toBe(false);
+  });
+
   it("refuză orice acțiune când discurile sunt sănătoase", async () => {
     for (const a of ["mount-ssd", "mount-hdd", "restart-plex", "reboot"] as const)
       expect((await runDiskAction(a, "test")).ok).toBe(false);

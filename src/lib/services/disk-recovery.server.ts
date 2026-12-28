@@ -31,23 +31,21 @@ export async function diskReport(): Promise<DiskReport> {
   };
 }
 
-const ERROR_LINE = /nvme|\bsd[a-z]\b|I\/O error|EXT4-fs|ntfs|usb .*(disconnect|reset)/i;
+// Doar rândurile cu probleme: kernelul pomenește discurile și la o pornire normală.
+const ERROR_LINE =
+  /I\/O error|EXT4-fs (error|warning)|(nvme|\bsd[a-z]\b|ntfs|\busb\b).*(error|fail|timeout|reset|abort|not ready|giving up|offline|disconnect)/i;
+
+export const isDiskErrorLine = (line: string) => ERROR_LINE.test(line);
 
 export function diskErrorLines(): Promise<string[]> {
   return new Promise((resolve, reject) => {
     execFile(
       "sudo",
-      ["-n", "/usr/bin/journalctl", "-k", "-b", "0", "-n", "2000", "--no-pager"],
-      { timeout: 15_000, maxBuffer: 4_000_000 },
+      ["-n", "/usr/bin/journalctl", "-k", "-b", "0", "--no-pager"],
+      { timeout: 15_000, maxBuffer: 32_000_000 },
       (err, stdout) => {
         if (err) reject(new Error("Jurnalul sistemului nu s-a putut citi"));
-        else
-          resolve(
-            stdout
-              .split("\n")
-              .filter((l) => ERROR_LINE.test(l))
-              .slice(-40),
-          );
+        else resolve(stdout.split("\n").filter(isDiskErrorLine).slice(-40));
       },
     );
   });

@@ -1,7 +1,7 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { dirname, join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 process.env.FAIKKITBOX_DB_PATH = join(mkdtempSync(join(tmpdir(), "fkb-")), "t.db");
 
@@ -23,6 +23,9 @@ const job = (service: string, status: string) =>
 const kinds = async () => (await getDiskIssues(true)).map((i) => i.kind);
 
 describe("blocarea în timpul montării", () => {
+  afterAll(() =>
+    rmSync(dirname(process.env.FAIKKITBOX_DB_PATH!), { recursive: true, force: true }),
+  );
   beforeAll(() => expect(getDb().location()).toBe(process.env.FAIKKITBOX_DB_PATH));
 
   it("ține până reușește un restart Plex", async () => {
