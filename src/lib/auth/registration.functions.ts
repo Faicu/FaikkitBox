@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { DISK_BLOCK_MESSAGE } from "../services/disk-health";
 
 // Înregistrarea e o acțiune rară și deliberată — o limită strânsă nu deranjează
 // pe nimeni real, dar taie sondarea automată a listei de conturi Plex.
@@ -8,6 +9,8 @@ const REGISTER_MAX_PER_IP = 6;
 export const registerUser = createServerFn({ method: "POST" })
   .validator((data: { username: string; password: string; email: string; phone: string }) => data)
   .handler(async ({ data }): Promise<{ ok: boolean; error?: string }> => {
+    const { disksBroken } = await import("../services/disk-health.server");
+    if (await disksBroken()) return { ok: false, error: DISK_BLOCK_MESSAGE };
     // Limitare per IP: înregistrarea interoghează lista de prieteni Plex
     // (matchPlexAccount), deci fără limită era și un oracol de enumerare —
     // se putea afla, cerere cu cerere, ce username/email are acces la

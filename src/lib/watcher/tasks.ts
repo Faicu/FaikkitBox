@@ -35,6 +35,8 @@ export interface WatcherTask {
   // Fără pauză și „Rulează acum”: „Acțiuni întrerupte”, pornită manual, ar
   // marca întreruptă o acțiune care chiar rulează.
   controllable: boolean;
+  // Sărită cât un disc are probleme (disk-health.ts), și la „Rulează acum”.
+  needsDisks?: boolean;
   // Rezumatul pentru istoric; null = n-a avut ce face (nu intră în istoric).
   // Cu `nextAt`, sarcina își cere singură ora următoare (limite în runner.ts).
   run(ctx: WatcherRunContext): Promise<WatcherOutcome>;
@@ -78,6 +80,21 @@ export const WATCHER_TASKS: WatcherTask[] = [
   },
 
   // -------------------------------------------------------------------------
+  // Discurile (disk-health.ts): blocarea e imediată, aici doar notificarea.
+  {
+    id: "disk-health",
+    label: "Sănătatea discurilor",
+    delayMs: 20 * SEC,
+    everyMs: 30 * SEC,
+    controllable: false,
+    async run() {
+      const { checkDiskHealth } = await import("../services/disk-health-notify");
+      await checkDiskHealth();
+      return null;
+    },
+  },
+
+  // -------------------------------------------------------------------------
   // Sesiunile Plex active (plex-session-poll.ts). Oprirea se confirmă la două
   // verificări la rând fără sesiune (trackPlexSessions) — fără opriri false.
   {
@@ -100,6 +117,7 @@ export const WATCHER_TASKS: WatcherTask[] = [
   // sarcina; o descărcare nouă o trezește (pokeWatcher).
   {
     id: "downloads",
+    needsDisks: true,
     label: "Descărcări",
     cadenceLabel: "la 10s cât se descarcă",
     delayMs: 15 * SEC,
@@ -118,6 +136,7 @@ export const WATCHER_TASKS: WatcherTask[] = [
   // un torrent în finalizare (finalizingHashes) se reîncearcă la minut.
   {
     id: "scheduled-delete",
+    needsDisks: true,
     label: "Ștergeri programate",
     cadenceLabel: "la termenul ștergerii",
     delayMs: 30 * SEC,
@@ -145,6 +164,7 @@ export const WATCHER_TASKS: WatcherTask[] = [
   // wizard).
   {
     id: "show-watch",
+    needsDisks: true,
     label: "Seriale și filme",
     // Tactul e la 10 min; fiecare titlu își are ritmul lui.
     cadenceLabel: "serial 1–3h · film 12h",
@@ -325,6 +345,7 @@ export const WATCHER_TASKS: WatcherTask[] = [
   // (subtitle-retry.ts, cadența pe `subtitle_checked_at`).
   {
     id: "subtitle-retry",
+    needsDisks: true,
     label: "Reîncercare subtitrări",
     cadenceLabel: "zilnic / titlu",
     delayMs: 10 * MIN,

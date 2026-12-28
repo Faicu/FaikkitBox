@@ -1,5 +1,6 @@
 import type { StatementSync } from "node:sqlite";
 import { appendResponseHeader, getRequest, setResponseStatus } from "@tanstack/react-start/server";
+import { DISK_BLOCK_MESSAGE } from "../services/disk-health";
 import { H3Event, useSession } from "h3";
 
 import { FORBIDDEN_MESSAGE, UNAUTHORIZED_MESSAGE } from "./unauthorized";
@@ -133,6 +134,14 @@ export async function requireAuth() {
     // Golim cookie-ul, altfel clientul se crede logat și ia 401 la nesfârșit.
     await session.clear();
     throwUnauthorized();
+  }
+  // Doar POST-urile (acțiunile): citirile refuzate ar umple „Erori aplicație”.
+  if (account.role !== "admin" && getRequest().method === "POST") {
+    const { disksBroken } = await import("../services/disk-health.server");
+    if (await disksBroken()) {
+      setResponseStatus(503);
+      throw new Error(DISK_BLOCK_MESSAGE);
+    }
   }
   return session;
 }

@@ -102,7 +102,12 @@ export const getAdminStatus = createServerFn({ method: "GET" }).handler(async ()
     return { isAdmin: false, isAuthenticated: false, username: null, role: null };
   }
 
+  const { getDiskProblems } = await import("../services/disk-health.server");
+  const problems = userId ? await getDiskProblems() : [];
+
   return {
+    diskBlocked: problems.length > 0,
+    diskProblems: role === "admin" ? problems : [],
     isAdmin: role === "admin",
     isAuthenticated: !!userId,
     username: session.data.username ?? null,

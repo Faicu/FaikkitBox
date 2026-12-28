@@ -31,7 +31,9 @@ export type ActivityType =
   | "metadata_refresh"
   | "update_available"
   | "contribution"
-  | "title_delete";
+  | "title_delete"
+  | "disk_problem"
+  | "disk_ok";
 
 export type JsonValue = string | number | boolean | null | undefined;
 

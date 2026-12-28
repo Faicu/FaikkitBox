@@ -74,6 +74,8 @@ const TYPE_TO_GROUP: Record<string, string> = {
   update_available: "updates",
   contribution: "contributii",
   title_delete: "torrente",
+  disk_problem: "server",
+  disk_ok: "server",
 };
 
 export function ActivityLogSection() {
@@ -103,6 +105,8 @@ export function ActivityLogSection() {
     update_available: <ArrowUpCircle className="h-3.5 w-3.5 text-amber-400" />,
     contribution: <HandCoins className="h-3.5 w-3.5 text-emerald-400" />,
     title_delete: <Trash2 className="h-3.5 w-3.5 text-red-400" />,
+    disk_problem: <AlertTriangle className="h-3.5 w-3.5 text-red-400" />,
+    disk_ok: <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />,
   };
 
   const [query, setQuery] = useState("");

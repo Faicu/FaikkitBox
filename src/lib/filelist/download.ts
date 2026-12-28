@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { DISK_BLOCK_MESSAGE } from "../services/disk-health";
 import type { FilelistDownloadResult } from "./types";
 import { CATEGORY_NAMES, parseCategoryId, isMovieCategory, isSeriesCategory } from "./categories";
 import { downloadTorrentFile } from "./filelist-client";
@@ -330,6 +331,8 @@ export async function sendTorrentToQbit(
   torrentName: string,
   isMovie: boolean,
 ): Promise<{ ok: true; savePath: string; duplicate: boolean } | { ok: false; error: string }> {
+  const { disksBroken } = await import("../services/disk-health.server");
+  if (await disksBroken()) return { ok: false, error: DISK_BLOCK_MESSAGE };
   const { url, user: qbitUser, pass: qbitPass } = qbitEnv();
   if (!qbitUser || !qbitPass) {
     return { ok: false, error: "QBIT_USERNAME / QBIT_PASSWORD nu sunt configurate" };

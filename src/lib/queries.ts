@@ -172,6 +172,8 @@ export const adminStatusQuery = queryOptions({
   queryKey: ["adminStatus"],
   queryFn: () => getAdminStatus(),
   staleTime: 30_000,
+  // Blocarea la probleme de disc ajunge și la paginile deja deschise.
+  refetchInterval: 15_000,
   refetchOnWindowFocus: true,
 });
 

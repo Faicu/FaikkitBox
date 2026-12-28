@@ -47,6 +47,8 @@ export const PUSH_TITLES: Record<ActivityType, string> = {
   contribution: "💰 Contribuție declarată",
   // Fără push: programarea, renunțarea și ștergerea — doar în jurnal.
   title_delete: "",
+  disk_problem: "🔴 Problemă de disc",
+  disk_ok: "🟢 Discuri în regulă",
 };
 
 // Pagina deschisă de notificare, per tip; suprascrisă de options.url.
@@ -69,6 +71,8 @@ export const PUSH_URLS: Record<ActivityType, string> = {
   update_available: "/sistem",
   contribution: "/contributii",
   title_delete: "/biblioteca",
+  disk_problem: "/sistem",
+  disk_ok: "/sistem",
 };
 
 // --- Server (activity-log.ts — start/stop) ----------------------------------

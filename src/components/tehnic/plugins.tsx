@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import {
+  AlertTriangle,
   PlayCircle,
   Download,
   DatabaseBackup,
@@ -43,6 +44,15 @@ export const WATCHER_TASK_INFO: Record<string, WatcherTaskInfo> = {
       "Rulează doar la pornire: pornită manual, ar marca drept întreruptă o acțiune care chiar rulează acum.",
     ],
     icon: <Wrench className="h-3.5 w-3.5 text-orange-400" />,
+  },
+  "disk-health": {
+    summary: "Verifică discurile și anunță când aplicația se blochează sau se deblochează.",
+    points: [
+      "Problemă = un disc nemontat, dispărut, trecut pe doar-citire sau cu defect raportat de SMART. Temperatura și spațiul nu blochează.",
+      "Blocarea e imediată: utilizatorii văd doar mesajul, iar ștergerile, descărcările și scanările Plex se opresc și pentru admin.",
+      "Notificarea pleacă după două verificări la rând, ca un disc montat cu întârziere la pornire să nu dea alarmă falsă.",
+    ],
+    icon: <AlertTriangle className="h-3.5 w-3.5 text-red-400" />,
   },
   "plex-sessions": {
     summary: "Ce se redă acum în Plex: începutul și sfârșitul fiecărei vizionări, în jurnal.",

@@ -59,7 +59,17 @@ async function plexWaitForScanIdle(sectionKey: string, timeoutMs = 20_000): Prom
   console.warn(`[plex-refresh] Scanarea secțiunii ${sectionKey} nu s-a terminat în ${timeoutMs}ms`);
 }
 
+// Verificat la fiecare apel, și între scanare și golire: pe un disc lipsă, Plex
+// ar scoate toate titlurile (golește și singur coșul după scanare).
+async function disksBlockPlex(): Promise<boolean> {
+  const { disksBroken } = await import("./services/disk-health.server");
+  const broken = await disksBroken();
+  if (broken) console.warn("[plex-refresh] Sărit: un disc are probleme");
+  return broken;
+}
+
 async function plexRefreshLibraryBySection(sectionKey: string): Promise<void> {
+  if (await disksBlockPlex()) return;
   const base = process.env.PLEX_URL ?? "http://127.0.0.1:32400";
   const token = process.env.PLEX_TOKEN;
   if (!token) return;
@@ -87,6 +97,7 @@ export async function refreshPlexLibrary(plexType: PlexLibraryType): Promise<voi
 }
 
 async function plexEmptyTrashBySection(sectionKey: string): Promise<void> {
+  if (await disksBlockPlex()) return;
   const base = process.env.PLEX_URL ?? "http://127.0.0.1:32400";
   const token = process.env.PLEX_TOKEN;
   if (!token) return;

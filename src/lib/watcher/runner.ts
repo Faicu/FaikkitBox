@@ -124,7 +124,16 @@ async function execute(task: WatcherTask, manual: boolean): Promise<void> {
   let repeated = false;
   let failure: unknown = null;
   try {
-    const out: WatcherOutcome = await task.run({ manual });
+    let blocked = false;
+    if (task.needsDisks) {
+      const { disksBroken } = await import("../services/disk-health.server");
+      blocked = await disksBroken();
+    }
+    const out: WatcherOutcome = blocked
+      ? manual
+        ? "Sărit: un disc are probleme"
+        : null
+      : await task.run({ manual });
     if (out !== null && typeof out === "object") {
       summary = out.summary;
       requestedNext = out.nextAt;

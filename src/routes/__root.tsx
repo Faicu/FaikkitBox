@@ -20,6 +20,7 @@ import type { ReactNode } from "react";
 import { useEffect } from "react";
 import appCss from "../styles.css?url";
 import { BottomNav } from "../components/BottomNav";
+import { DiskGate } from "../components/DiskGate";
 import { Toaster } from "../components/ui/sonner";
 import { useAutoReload } from "../hooks/use-auto-reload";
 import { onUpdateDetected } from "../lib/system/update-signal";
@@ -180,8 +181,10 @@ function RootComponent() {
       <HydrationBoundary state={dehydratedState}>
         <AutoReloadWatcher />
         <AppPrefetch />
-        <Outlet />
-        <BottomNav />
+        <DiskGate>
+          <Outlet />
+          <BottomNav />
+        </DiskGate>
         <Toaster richColors closeButton position="top-center" />
       </HydrationBoundary>
     </QueryClientProvider>

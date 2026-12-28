@@ -53,6 +53,8 @@ export const qbitAction = createServerFn({ method: "POST" })
     const hashesStr = data.hashes === "all" ? "all" : data.hashes.join("|");
     try {
       if (data.action === "delete") {
+        const { assertDisksOk } = await import("./disk-health.server");
+        await assertDisksOk();
         // Categoria fiecărui torrent decide biblioteca Plex de rescanat — citită
         // ÎNAINTE de ștergere. encodeURIComponent: hash-urile vin de la client și
         // intră brut în query string (un „&” ar adăuga parametri).

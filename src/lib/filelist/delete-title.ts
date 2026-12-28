@@ -25,6 +25,9 @@ export async function deleteTorrentNow(row: {
   media_type: string | null;
   imdb_id: string | null;
 }): Promise<void> {
+  // Și pentru admin: golirea coșului Plex pe un disc lipsă șterge biblioteca.
+  const { assertDisksOk } = await import("../services/disk-health.server");
+  await assertDisksOk();
   const db = getDb();
   let rootPath: string | null;
   // Dacă qBittorrent nu șterge, ne oprim aici: rândurile rămân (și ștergerea
