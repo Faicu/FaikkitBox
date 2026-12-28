@@ -69,6 +69,8 @@ export interface PlexTitleDetail {
   genres: string[];
   watchedByMe: boolean;
   watchedByMeAt: number | null;
+  // Film sau episod început și neterminat: unde s-a oprit ultima sesiune.
+  partialByMe: { offsetMs: number; durationMs: number; viewedAt: number } | null;
   // La serial: ultimul episod văzut (după dată) și câte, din `episodes.length`.
   watchedByOthers: Array<{
     username: string;
@@ -381,6 +383,23 @@ async function buildDetailFromMediaRow(
     : undefined;
   const watchedByMe = !!myWatched;
   const watchedByMeAt = myWatched && myWatched.viewedAt > 0 ? myWatched.viewedAt : null;
+  // Scris la oprirea sesiunii (activity-log); la filme, pe oricare versiune.
+  let partialByMe: PlexTitleDetail["partialByMe"] = null;
+  const myKeys = [row.plex_rating_key, ...versionRows.map((v) => v.plex_rating_key)].filter(
+    (k): k is string => !!k,
+  );
+  if (!isShow && !watchedByMe && myHistoryName && myKeys.length > 0) {
+    const partial = db
+      .prepare(
+        `SELECT view_offset_ms AS offsetMs, duration_ms AS durationMs, viewed_at AS viewedAt
+           FROM recent_watch_cache
+          WHERE username = ? AND completed = 0 AND view_offset_ms > 0 AND duration_ms > 0
+            AND plex_rating_key IN (${myKeys.map(() => "?").join(",")})
+          ORDER BY viewed_at DESC LIMIT 1`,
+      )
+      .get(myHistoryName, ...myKeys) as PlexTitleDetail["partialByMe"] | undefined;
+    partialByMe = partial ? { ...partial } : null;
+  }
   // Cea mai recentă vizionare sus.
   const watchedByOthers = watchedByAll
     .filter((w) => w.username !== myHistoryName)
@@ -498,6 +517,7 @@ async function buildDetailFromMediaRow(
     genres: JSON.parse(row.genres || "[]"),
     watchedByMe,
     watchedByMeAt,
+    partialByMe,
     watchedByOthers,
     addedByUsername,
     status,

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Eye, EyeOff, User, Users } from "lucide-react";
 
+import { formatMs } from "@/lib/format";
 import type { PlexTitleDetail } from "@/lib/services/plex-title-detail";
 import { dayTimeLabel } from "./utils";
 
@@ -19,6 +20,15 @@ export function AudienceCard({
   const [showAll, setShowAll] = useState(false);
   const others = showAll ? d.watchedByOthers : d.watchedByOthers.slice(0, OTHERS_VISIBLE);
   const hidden = d.watchedByOthers.length - others.length;
+  // La serial, câte episoade; altfel, cât din film sau episod.
+  const progress =
+    d.type === "tv_show"
+      ? d.episodes.length > 0
+        ? watchedEpisodes / d.episodes.length
+        : null
+      : d.partialByMe
+        ? Math.min(1, d.partialByMe.offsetMs / d.partialByMe.durationMs)
+        : null;
 
   return (
     <div className="rounded-xl border border-border/60 bg-muted/30 divide-y divide-border/50 text-xs">
@@ -32,6 +42,8 @@ export function AudienceCard({
           icon={
             d.watchedByMe ? (
               <Eye className="h-3.5 w-3.5 text-emerald-400" />
+            ) : d.partialByMe ? (
+              <Eye className="h-3.5 w-3.5" />
             ) : (
               <EyeOff className="h-3.5 w-3.5" />
             )
@@ -46,14 +58,16 @@ export function AudienceCard({
               ? d.watchedByMeAt
                 ? `văzut ${dayTimeLabel(d.watchedByMeAt)}`
                 : "văzut"
-              : "nevăzut"}
+              : d.partialByMe
+                ? `oprit la ${formatMs(d.partialByMe.offsetMs)} din ${formatMs(d.partialByMe.durationMs)} · ${dayTimeLabel(d.partialByMe.viewedAt)}`
+                : "nevăzut"}
         </InfoRow>
-        {d.type === "tv_show" && d.episodes.length > 0 && (
+        {progress != null && (
           <div className="px-3 pb-2.5">
             <div className="h-1 overflow-hidden rounded-full bg-muted">
               <div
                 className="h-full rounded-full bg-emerald-400/80"
-                style={{ width: `${(watchedEpisodes / d.episodes.length) * 100}%` }}
+                style={{ width: `${progress * 100}%` }}
               />
             </div>
           </div>
