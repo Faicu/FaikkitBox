@@ -399,6 +399,8 @@ async function checkShowInner(showId: number, manual: boolean): Promise<ShowWatc
     // reporni de la zero.
     if (search.status === "ok") saveFallbackSeen({});
     stamp();
+    // Căutare doar de episoade neanunțate, fără rezultat: serialul e la zi.
+    if (search.status === "ok" && missing.length === 0) return result;
     result.skipped =
       search.status === "ok" ? "niciun torrent pe Filelist" : (search.error ?? "eroare Filelist");
     if (search.status !== "ok") result.error = result.skipped;

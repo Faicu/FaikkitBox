@@ -522,6 +522,13 @@ describe("checkShow — episoade neanunțate pe TMDB", () => {
     expect(filelist).toHaveBeenCalledTimes(2);
   });
 
+  it("căutare goală fără nimic lipsă: rămâne la zi", async () => {
+    tmdbSeason2(daysAgo(7));
+    onFilelist();
+
+    expect((await watch.checkShow(showId)).skipped).toBeNull();
+  });
+
   it("nu ia pachete și nici sezoane îndepărtate", async () => {
     tmdbSeason2(daysAgo(7));
     onFilelist("MobLand.S03.1080p.WEB-DL", "MobLand.S04E01.1080p.WEB-DL");
