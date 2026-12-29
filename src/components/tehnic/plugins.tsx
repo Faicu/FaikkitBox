@@ -93,6 +93,7 @@ export const WATCHER_TASK_INFO: Record<string, WatcherTaskInfo> = {
     points: [
       "Sarcina pornește la 10 minute, dar verifică doar ce e scadent: fiecare serial la 3h (la 1h în ziua lansării ±1 zi), fiecare film la 12h, detaliile fiecărui titlu la 12h.",
       "Episoade noi: compară ce s-a difuzat (TMDB, inclusiv episodul lansat azi) cu ce ai deja și aduce diferența, căutând strict după IMDb ID, fără cache.",
+      "Fără dată anunțată pentru următorul episod, Filelist e întrebat și o dată la 24h de episoade pe care TMDB nu le are încă (doar individuale, din sezonul curent sau următorul). „Verifică acum” caută pe loc.",
       "Nu ține minte ce a văzut ultima dată: întreabă de fiecare dată realitatea, deci se poate relua oricând și nu poate descărca de două ori. După fiecare descărcare, poziția de start avansează peste episoadele aduse, ca un episod văzut și șters să nu revină.",
       "Filme așteptate: înainte de data lansării nici nu se caută; urmărirea se stinge singură la prima descărcare reușită. Un film abia adăugat e căutat prima dată la un minut după adăugare — destul cât să nu repete căutarea tocmai făcută în wizard.",
       "Calitatea de rezervă se ia doar când principala lipsește la două verificări, la cel puțin 3 ore distanță.",

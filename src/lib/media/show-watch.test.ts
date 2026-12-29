@@ -205,6 +205,12 @@ describe("checkShow", () => {
   });
 
   it("nu caută episoadele de peste mâine", async () => {
+    tmdb.details.mockResolvedValue({
+      title: "Imperiul Mafiei",
+      tvStatus: "Returning Series",
+      nextEpisode: { seasonNumber: 2, episodeNumber: 2, airDate: inDays(2) },
+      seasons: [{ seasonNumber: 2 }],
+    });
     tmdbSeason2(daysAgo(7), inDays(2));
     onFilelist("MobLand.S02E02.1080p.WEB-DL");
 
@@ -392,6 +398,7 @@ describe("checkShow — calitatea de rezervă", () => {
     ).run(showId);
     tmdbSeason2(daysAgo(7));
 
+    onFilelist();
     await watch.checkShow(showId);
 
     const r = db
@@ -490,5 +497,76 @@ describe("checkDueShows — cadența", () => {
     setShow(2, null, null);
     await watch.checkDueShows();
     expect(wasChecked()).toBe(false);
+  });
+});
+
+describe("checkShow — episoade neanunțate pe TMDB", () => {
+  it("ia episodul de pe Filelist care nu există pe TMDB și avansează poziția", async () => {
+    tmdbSeason2(daysAgo(14), daysAgo(7));
+    owned(2, 2);
+    onFilelist("MobLand.S02E03.1080p.WEB-DL");
+
+    expect((await watch.checkShow(showId)).downloaded).toEqual(["S02E03"]);
+    expect(from()).toBe("S02E03");
+  });
+
+  it("o dată la 24h; „Verifică acum” caută pe loc", async () => {
+    tmdbSeason2(daysAgo(7));
+    onFilelist();
+
+    await watch.checkShow(showId);
+    await watch.checkShow(showId);
+    expect(filelist).toHaveBeenCalledTimes(1);
+
+    await watch.checkShow(showId, { manual: true });
+    expect(filelist).toHaveBeenCalledTimes(2);
+  });
+
+  it("nu ia pachete și nici sezoane îndepărtate", async () => {
+    tmdbSeason2(daysAgo(7));
+    onFilelist("MobLand.S03.1080p.WEB-DL", "MobLand.S04E01.1080p.WEB-DL");
+
+    expect((await watch.checkShow(showId)).missing).toEqual([]);
+    expect(download).not.toHaveBeenCalled();
+  });
+
+  it("un pachet nu se ia pentru un episod neanunțat", async () => {
+    tmdbSeason2(daysAgo(7));
+    onFilelist("MobLand.S02E02.720p.WEB-DL", "MobLand.S02.1080p.WEB-DL");
+
+    expect((await watch.checkShow(showId)).downloaded).toEqual([]);
+    expect(download).not.toHaveBeenCalled();
+  });
+
+  it("cu un număr sărit, poziția rămâne înaintea golului", async () => {
+    tmdbSeason2(daysAgo(7));
+    onFilelist("MobLand.S02E03.1080p.WEB-DL");
+
+    expect((await watch.checkShow(showId)).downloaded).toEqual(["S02E03"]);
+    expect(from()).toBe("S02E01");
+  });
+
+  it("serial încheiat sau TMDB fără răspuns: nu caută", async () => {
+    tmdbSeason2(daysAgo(7));
+    tmdb.details.mockResolvedValue(null);
+    await watch.checkShow(showId);
+    tmdb.details.mockResolvedValue({ title: "X", tvStatus: "Ended", seasons: [] });
+    await watch.checkShow(showId);
+
+    expect(filelist).not.toHaveBeenCalled();
+  });
+
+  it("rezerva unui episod neanunțat nu se pierde între verificări", async () => {
+    tmdbSeason2(daysAgo(7));
+    db.prepare("UPDATE media SET auto_download_fallback_quality = '720p' WHERE id = ?").run(showId);
+    onFilelist("MobLand.S02E02.720p.WEB-DL");
+
+    await watch.checkShow(showId);
+    db.prepare("UPDATE media SET watch_fallback_seen = ? WHERE id = ?").run(
+      JSON.stringify({ S02E02: new Date(Date.now() - 4 * 3_600_000).toISOString() }),
+      showId,
+    );
+
+    expect((await watch.checkShow(showId)).downloaded).toEqual(["S02E02 (720p, rezervă)"]);
   });
 });

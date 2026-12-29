@@ -46,6 +46,8 @@ const RELEASE_WINDOW_INTERVAL_MS = 60 * 60 * 1000;
 // Descărcări per serial într-o rulare — un serial abia activat nu aruncă 30 de
 // torrente deodată; restul vin la ciclurile următoare.
 const MAX_DOWNLOADS_PER_RUN = 3;
+// Fără dată anunțată pe TMDB, episodul se caută direct pe Filelist atât de des.
+const UNDATED_INTERVAL = "-24 hours";
 
 function formatEpisodeKey(k: EpisodeKey): string {
   return `S${String(k.season).padStart(2, "0")}E${String(k.episode).padStart(2, "0")}`;
@@ -82,6 +84,7 @@ interface ShowRow {
   watch_fallback_seen: string | null;
   auto_download_from: string | null;
   requested_by_user_id: number | null;
+  undated_due: number;
 }
 
 // Episoadele difuzate, după TMDB — doar sezoanele de la `from` în sus, într-o
@@ -235,7 +238,11 @@ export interface ShowWatchOutcome {
 const inProgress = new Set<number>();
 
 // Un singur serial — chemată și direct de „Verifică acum” din drawer.
-export async function checkShow(showId: number): Promise<ShowWatchOutcome> {
+export async function checkShow(
+  showId: number,
+  // „Verifică acum”: nu așteaptă cele 24h ale episoadelor neanunțate.
+  opts: { manual?: boolean } = {},
+): Promise<ShowWatchOutcome> {
   if (inProgress.has(showId)) {
     return {
       showId,
@@ -248,7 +255,7 @@ export async function checkShow(showId: number): Promise<ShowWatchOutcome> {
   }
   inProgress.add(showId);
   try {
-    const out = await checkShowInner(showId);
+    const out = await checkShowInner(showId, opts.manual === true);
     saveLastResult(showId, showResultText(out));
     return out;
   } catch (e) {
@@ -259,13 +266,15 @@ export async function checkShow(showId: number): Promise<ShowWatchOutcome> {
   }
 }
 
-async function checkShowInner(showId: number): Promise<ShowWatchOutcome> {
+async function checkShowInner(showId: number, manual: boolean): Promise<ShowWatchOutcome> {
   const db = getDb();
   const row = db
     .prepare(
       `SELECT id, title, original_title, literal_title, imdb_id, tmdb_id, poster_path,
               tv_status, auto_download_quality, auto_download_fallback_quality,
-              watch_fallback_seen, auto_download_from, requested_by_user_id
+              watch_fallback_seen, auto_download_from, requested_by_user_id,
+              (watch_undated_checked_at IS NULL
+                 OR watch_undated_checked_at <= datetime('now', '${UNDATED_INTERVAL}')) AS undated_due
          FROM media WHERE id = ? AND media_type = 'tv_show'`,
     )
     .get(showId) as unknown as ShowRow | undefined;
@@ -352,10 +361,22 @@ async function checkShowInner(showId: number): Promise<ShowWatchOutcome> {
     .filter((k) => !pendingPackSeasons.has(k.season))
     .filter((k) => !from || ord(k) > ord(from))
     .sort((a, b) => ord(a) - ord(b));
-  result.missing = missing.map(formatEpisodeKey);
+  // Episodul poate apărea pe Filelist înainte să existe pe TMDB (Băieți buni
+  // S01E03, 29 dec. 2026). Fără lista de episoade (eroare TMDB) nu știm de unde
+  // să începem, deci nu se caută.
+  const undated =
+    details != null &&
+    !details.nextEpisode?.airDate &&
+    details.tvStatus !== "Ended" &&
+    details.tvStatus !== "Canceled" &&
+    aired.length > 0;
+  // O rezervă în așteptare se reverifică la ritmul obișnuit, nu peste 24h.
+  const searchUndated =
+    undated && (manual || row.undated_due === 1 || row.watch_fallback_seen != null);
 
-  if (missing.length === 0) {
-    saveFallbackSeen({});
+  if (missing.length === 0 && !searchUndated) {
+    // Notițele rămân cât n-am întrebat Filelist de episoadele neanunțate.
+    if (details && !undated) saveFallbackSeen({});
     stamp();
     return result;
   }
@@ -367,6 +388,12 @@ async function checkShowInner(showId: number): Promise<ShowWatchOutcome> {
     imdbId: row.imdb_id,
     mediaType: "tv",
   });
+  // Înaintea ieșirii pe „niciun torrent”: și o căutare goală contează.
+  if (undated && search.status === "ok") {
+    db.prepare("UPDATE media SET watch_undated_checked_at = datetime('now') WHERE id = ?").run(
+      showId,
+    );
+  }
   if (search.status !== "ok" || search.torrents.length === 0) {
     // Eroare Filelist: notițele rămân, altfel așteptarea după principală ar
     // reporni de la zero.
@@ -375,6 +402,43 @@ async function checkShowInner(showId: number): Promise<ShowWatchOutcome> {
     result.skipped =
       search.status === "ok" ? "niciun torrent pe Filelist" : (search.error ?? "eroare Filelist");
     if (search.status !== "ok") result.error = result.skipped;
+    return result;
+  }
+
+  // Cele pe care TMDB nu le are: un pachet nu se ia pentru ele.
+  const unannounced = new Set<EpisodeKey>();
+  if (undated) {
+    // Ancora e TMDB + poziția, nu ce deții: un gol sub un episod luat de mână
+    // trebuie să rămână căutat.
+    const last = Math.max(from ? ord(from) : 0, ...aired.map(ord));
+    const lastSeason = Math.floor(last / 1000);
+    const found = search.torrents
+      .filter((t) => t.matchedByImdb && !isExcludedTorrent(t))
+      .map((t) => parseSeasonEpisodeFromName(t.name))
+      // Doar episoade: ce conține un pachet nu se poate ști fără TMDB.
+      .filter((p): p is ParsedSeasonEpisode => p != null && p.episode != null)
+      .filter((p) => p.season === lastSeason || p.season === lastSeason + 1)
+      .flatMap((p) => episodesOf(p).map((episode) => ({ season: p.season, episode })))
+      .filter((k) => ord(k) > last);
+    // În `aired` intră și numerele sărite, ca poziția să se oprească la gol.
+    for (const season of new Set(found.map((k) => k.season))) {
+      const top = Math.max(...found.filter((k) => k.season === season).map((k) => k.episode));
+      const first = season === lastSeason ? (last % 1000) + 1 : 1;
+      for (let episode = first; episode <= top; episode++) aired.push({ season, episode });
+    }
+    const wanted = new Map(found.map((k) => [formatEpisodeKey(k), k]));
+    for (const [key, k] of wanted) {
+      if (ownedKeys.has(key) || pendingPackSeasons.has(k.season)) continue;
+      if (missing.some((m) => ord(m) === ord(k))) continue;
+      missing.push(k);
+      unannounced.add(k);
+    }
+    missing.sort((a, b) => ord(a) - ord(b));
+  }
+  result.missing = missing.map(formatEpisodeKey);
+  if (missing.length === 0) {
+    saveFallbackSeen({});
+    stamp();
     return result;
   }
 
@@ -397,7 +461,9 @@ async function checkShowInner(showId: number): Promise<ShowWatchOutcome> {
     const seasons = seasonsOf(p);
     const episodes = episodesOf(p);
     return missing.filter(
-      (k) => seasons.includes(k.season) && (p.episode == null || episodes.includes(k.episode)),
+      (k) =>
+        seasons.includes(k.season) &&
+        (p.episode == null ? !unannounced.has(k) : episodes.includes(k.episode)),
     );
   };
 
@@ -711,7 +777,7 @@ export async function setShowWatchCore(input: SetShowWatchInput): Promise<void> 
     `UPDATE media SET auto_download = 1, auto_download_quality = ?,
                       auto_download_fallback_quality = ?, auto_download_from = ?,
                       watch_last_checked_at = NULL, watch_fallback_seen = NULL,
-                      watch_last_result = NULL
+                      watch_last_result = NULL, watch_undated_checked_at = NULL
        WHERE id = ? AND media_type = 'tv_show'`,
   ).run(input.quality ?? "1080p", input.fallbackQuality ?? null, from, input.mediaId);
 }

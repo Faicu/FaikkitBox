@@ -201,6 +201,7 @@ Două module simetrice, conduse de sarcina „Seriale și filme” a Watcher-ulu
 **Seriale** (`src/lib/media/show-watch.ts`) — un serial urmărit își descarcă singur episoadele noi. Mecanismul e **declarativ**: TMDB spune ce s-a difuzat, `media WHERE parent_id = ?` spune ce avem, diferența se descarcă. Idempotent — se repară singur după restart și nu poate descărca de două ori. Activarea pornește de la o poziție aleasă (`auto_download_from`, ex. `S03E05`), nu trage tot istoricul.
 
 - **Fereastra „apărut” e azi + mâine** (`aired-episodes.ts`) — TMDB dă doar data, iar unele platforme publică cu o zi înainte (MobLand pe Amazon). Descărcarea cere în continuare torrentul cu IMDb-ul și S/E-ul exact. Poziția de start la activare rămâne pe regula strictă.
+- **Episoade neanunțate** — dacă TMDB n-are dată pentru următorul episod și serialul nu e încheiat, o dată la 24h (la „Verifică acum”, pe loc) se iau de pe Filelist și episoadele de după ultimul cunoscut, din sezonul curent sau următorul. Doar episoade individuale, fără pachete.
 - **Poziția de start avansează** după episoadele aduse de urmărire (`watch-position.ts`) și se oprește la primul gol — un episod văzut și șters nu e redescărcat.
 - **Calitatea de rezervă** (opțională, `auto_download_fallback_quality`, și la filme) — se ia doar dacă principala tot lipsește la o verificare de peste cel puțin 3 ore (`fallback-quality.ts`).
 

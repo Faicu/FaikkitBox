@@ -208,6 +208,8 @@ export function getDb(): DatabaseSync {
       -- Rezultatul ultimei verificări („niciun torrent 1080p · lipsă S10E15”),
       -- afișat în Watcher.
       watch_last_result TEXT,
+      -- Ultima căutare a episoadelor pe care TMDB nu le anunță (show-watch.ts).
+      watch_undated_checked_at TEXT,
       -- Metadate de serial reîmprospătate din TMDB (refreshShowMetadata):
       -- tv_status decide dacă apare butonul de urmărire.
       next_episode TEXT,
@@ -471,7 +473,7 @@ function runCleanups(database: DatabaseSync): void {
 // Versiunea curentă a schemei. O bază nouă primește direct schema de mai sus;
 // migrările v1–v52 au fost scoase pe 3 nov 2026, după ce producția și toate
 // backup-urile trecuseră de ele (sunt în istoricul git al fișierului).
-const SCHEMA_VERSION = 57;
+const SCHEMA_VERSION = 58;
 
 function applyCleanups(database: DatabaseSync): void {
   const row = database.prepare("PRAGMA user_version").get() as { user_version: number };
@@ -529,5 +531,11 @@ function applyCleanups(database: DatabaseSync): void {
     }
     console.log("[db] Migrare v57: coloana replaced_torrents.show_id");
     database.exec("PRAGMA user_version = 57");
+  }
+
+  if (version < 58) {
+    database.exec("ALTER TABLE media ADD COLUMN watch_undated_checked_at TEXT");
+    console.log("[db] Migrare v58: coloana media.watch_undated_checked_at");
+    database.exec("PRAGMA user_version = 58");
   }
 }
