@@ -62,6 +62,11 @@ function stateBadge(state: string) {
   return { text: state, cls: "bg-muted text-muted-foreground" };
 }
 
+// qBittorrent trimite -1 când rația e infinită.
+function uploadSummary(t: { uploaded: number; ratio: number }) {
+  return `↑ ${formatBytes(t.uploaded)} · rație ${t.ratio < 0 ? "∞" : t.ratio.toFixed(2)}`;
+}
+
 function QbitPage() {
   const { data, isLoading: isPending, errorUpdateCount } = useQuery(qbitQuery);
   // Fără date, fiecare reîncercare readuce query-ul în „se încarcă” — după
@@ -239,7 +244,7 @@ function QbitPage() {
                 })
                 .sort((a, b) => {
                   if (openList === "downloading") return b.dlspeed - a.dlspeed;
-                  if (openList === "seeding") return b.upspeed - a.upspeed;
+                  if (openList === "seeding") return b.uploaded - a.uploaded;
                   return b.size - a.size;
                 });
               const label =
@@ -277,7 +282,11 @@ function QbitPage() {
                         <li key={t.hash} className="px-3 py-2">
                           <div className="truncate text-sm">{t.name}</div>
                           <div className="mt-0.5 flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
-                            <span>{(t.progress * 100).toFixed(1)}%</span>
+                            <span>
+                              {openList === "seeding"
+                                ? uploadSummary(t)
+                                : `${(t.progress * 100).toFixed(1)}%`}
+                            </span>
                             <span>
                               {openList === "seeding" ? (
                                 <span className="text-emerald-400">↑ {formatSpeed(t.upspeed)}</span>
@@ -475,6 +484,9 @@ function QbitPage() {
                             </span>
                             <span>{formatEta(t.eta)}</span>
                           </span>
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
+                          Total {uploadSummary(t)}
                         </div>
                       </div>
                     );

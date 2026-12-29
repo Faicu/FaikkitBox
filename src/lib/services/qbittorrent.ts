@@ -15,6 +15,7 @@ export interface QbitTorrent {
   numSeeds: number;
   numLeechs: number;
   ratio: number;
+  uploaded: number;
   addedOn: number; // unix timestamp
   category?: string;
 }
@@ -165,6 +166,7 @@ async function collectQbitData(): Promise<QbitData> {
       num_seeds?: number;
       num_leechs?: number;
       ratio?: number;
+      uploaded?: number;
       added_on?: number;
       category?: string;
     }
@@ -211,6 +213,7 @@ async function collectQbitData(): Promise<QbitData> {
       numSeeds: Number(t.num_seeds ?? 0),
       numLeechs: Number(t.num_leechs ?? 0),
       ratio: Number(t.ratio ?? 0),
+      uploaded: Number(t.uploaded ?? 0),
       addedOn: Number(t.added_on ?? 0),
       category: t.category || undefined,
     }));
