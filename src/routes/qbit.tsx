@@ -63,6 +63,12 @@ function stateBadge(state: string) {
 }
 
 // qBittorrent trimite -1 când rația e infinită.
+function sessionRatioLabel(startedAt: number | null | undefined) {
+  if (!startedAt) return "Rație de la pornire";
+  const day = new Date(startedAt).toLocaleDateString("ro-RO", { day: "numeric", month: "short" });
+  return `Rație din ${day}`;
+}
+
 function uploadSummary(t: { uploaded: number; ratio: number }) {
   return `↑ ${formatBytes(t.uploaded)} · rație ${t.ratio < 0 ? "∞" : t.ratio.toFixed(2)}`;
 }
@@ -185,7 +191,7 @@ function QbitPage() {
               accent="text-emerald-400"
             />
             <StatCard
-              label="Rație azi"
+              label={sessionRatioLabel(data.startedAt)}
               value={
                 data.sessionDl < 1_000_000
                   ? data.sessionUp > 0

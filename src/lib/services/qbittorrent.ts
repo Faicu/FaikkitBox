@@ -38,6 +38,8 @@ export interface QbitData {
   sessionUp: number;
   alltimeDl?: number;
   alltimeUp?: number;
+  // De când se numără sessionDl/sessionUp.
+  startedAt?: number | null;
   largestEta?: { name: string; eta: number; remaining: number } | null;
   perCategory?: Array<{ category: string; count: number; dlspeed: number; upspeed: number }>;
 }
@@ -201,6 +203,9 @@ async function collectQbitData(): Promise<QbitData> {
       // Spațiul liber rămâne 0 — endpoint indisponibil pe unele versiuni.
     }
 
+    const { qbitStartedAt } = await import("./qbit-started.server");
+    const startedAt = await cachedAsync("qbit:started", 60_000, qbitStartedAt);
+
     const torrents: QbitTorrent[] = torrentsRaw.map((t) => ({
       hash: t.hash,
       name: t.name,
@@ -273,6 +278,7 @@ async function collectQbitData(): Promise<QbitData> {
       sessionUp: Number(xfer?.up_info_data ?? 0),
       alltimeDl,
       alltimeUp,
+      startedAt,
       largestEta,
       perCategory,
     };
