@@ -393,32 +393,24 @@ function QbitPage() {
                           <span>
                             {formatBytes(t.size * t.progress)} / {formatBytes(t.size)}
                           </span>
-                          <span>{uploadSummary(t)}</span>
+                          {/* Doar ce se mișcă: cu zerouri n-ar încăpea între celelalte valori. */}
+                          {(isDownloading || t.dlspeed > 0 || t.upspeed > 0) && (
+                            <span className="flex items-center gap-1.5">
+                              {t.dlspeed > 0 && (
+                                <span className="text-sky-400 font-semibold drop-shadow-[0_0_6px_oklch(0.72_0.19_240/0.7)]">
+                                  ↓ {formatSpeed(t.dlspeed)}
+                                </span>
+                              )}
+                              {t.upspeed > 0 && (
+                                <span className="text-emerald-400 font-semibold drop-shadow-[0_0_6px_oklch(0.72_0.19_155/0.7)]">
+                                  ↑ {formatSpeed(t.upspeed)}
+                                </span>
+                              )}
+                              {isDownloading && <span>{formatEta(t.eta)}</span>}
+                            </span>
+                          )}
+                          <span className="ml-auto">{uploadSummary(t)}</span>
                         </div>
-                        {/* Doar când se mișcă ceva: „0 B/s” și „∞” încărcau degeaba cardul. */}
-                        {(isDownloading || t.dlspeed > 0 || t.upspeed > 0) && (
-                          <div className="mt-0.5 flex items-center justify-end gap-2 text-[11px] text-muted-foreground tabular-nums">
-                            <span
-                              className={`text-sky-400 transition-all ${
-                                t.dlspeed > 0
-                                  ? "font-semibold drop-shadow-[0_0_6px_oklch(0.72_0.19_240/0.7)]"
-                                  : "opacity-50"
-                              }`}
-                            >
-                              ↓ {formatSpeed(t.dlspeed)}
-                            </span>
-                            <span
-                              className={`text-emerald-400 transition-all ${
-                                t.upspeed > 0
-                                  ? "font-semibold drop-shadow-[0_0_6px_oklch(0.72_0.19_155/0.7)]"
-                                  : "opacity-50"
-                              }`}
-                            >
-                              ↑ {formatSpeed(t.upspeed)}
-                            </span>
-                            {isDownloading && <span>{formatEta(t.eta)}</span>}
-                          </div>
-                        )}
                       </div>
                     );
                   })}
