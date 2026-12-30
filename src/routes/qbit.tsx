@@ -6,7 +6,7 @@ import {
   ArrowDown,
   ArrowUp,
   HardDrive,
-  Percent,
+  ArrowUpDown,
   Timer,
   Play,
   Pause,
@@ -63,10 +63,10 @@ function stateBadge(state: string) {
 }
 
 // qBittorrent trimite -1 când rația e infinită.
-function sessionRatioLabel(startedAt: number | null | undefined) {
-  if (!startedAt) return "Rație de la pornire";
+function sessionTrafficLabel(startedAt: number | null | undefined) {
+  if (!startedAt) return "Trafic de la pornire";
   const day = new Date(startedAt).toLocaleDateString("ro-RO", { day: "numeric", month: "short" });
-  return `Rație din ${day}`;
+  return `Trafic din ${day}`;
 }
 
 function uploadSummary(t: { uploaded: number; ratio: number }) {
@@ -191,16 +191,14 @@ function QbitPage() {
               accent="text-emerald-400"
             />
             <StatCard
-              label={sessionRatioLabel(data.startedAt)}
+              label={sessionTrafficLabel(data.startedAt)}
               value={
-                data.sessionDl < 1_000_000
-                  ? data.sessionUp > 0
-                    ? "∞"
-                    : "0.00"
-                  : (data.sessionUp / data.sessionDl).toFixed(2)
+                <>
+                  <div>↓ {formatBytes(data.sessionDl)}</div>
+                  <div>↑ {formatBytes(data.sessionUp)}</div>
+                </>
               }
-              sub={`↑ ${formatBytes(data.sessionUp)} · ↓ ${formatBytes(data.sessionDl)}`}
-              icon={<Percent className="h-4 w-4" />}
+              icon={<ArrowUpDown className="h-4 w-4" />}
               accent="text-sky-400"
             />
             <StatCard
