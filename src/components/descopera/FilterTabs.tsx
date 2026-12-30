@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
-import { Clock, Flame, LayoutGrid, Magnet, Sparkles, Trophy, Zap } from "lucide-react";
+import { Clock, Flame, Heart, LayoutGrid, Magnet, Sparkles, Trophy, Zap } from "lucide-react";
 
 import type { DiscoverMediaType, DiscoverSort } from "@/lib/tmdb/tmdb.discover.functions";
 import { TOP_PERIODS, type TopPeriodHours } from "@/lib/filelist/top-torrents";
 
-// Taburile de sursă: sortările TMDB + „Top Filelist" (torrentele populare,
-// doar pentru admin — serverul refuză oricum cererea altor conturi).
-export type DiscoverTab = DiscoverSort | "filelist_top";
+// Taburile de sursă: sortările TMDB + „Top Filelist" (torrentele populare) și
+// „Wishlist" (watchlist-urile Plex), ultimele două doar pentru admin — serverul
+// refuză oricum cererea altor conturi.
+export type DiscoverTab = DiscoverSort | "filelist_top" | "wishlist";
 export type DiscoverMode = "grid" | "feed";
 
 const sourceTabs: { value: DiscoverTab; label: string; icon: ReactNode }[] = [
@@ -14,6 +15,7 @@ const sourceTabs: { value: DiscoverTab; label: string; icon: ReactNode }[] = [
   { value: "popular_all_time", label: "Populare", icon: <Trophy className="h-4 w-4" /> },
   { value: "newest", label: "Noi", icon: <Sparkles className="h-4 w-4" /> },
   { value: "filelist_top", label: "Filelist", icon: <Magnet className="h-4 w-4" /> },
+  { value: "wishlist", label: "Wishlist", icon: <Heart className="h-4 w-4" /> },
 ];
 
 const mediaTabs: { value: DiscoverMediaType | "all"; label: string }[] = [
@@ -96,10 +98,12 @@ export function FilterTabs({
   isAdmin: boolean;
 }) {
   const isFilelist = sort === "filelist_top";
-  const tabs = isAdmin ? sourceTabs : sourceTabs.filter((t) => t.value !== "filelist_top");
+  const tabs = isAdmin
+    ? sourceTabs
+    : sourceTabs.filter((t) => t.value !== "filelist_top" && t.value !== "wishlist");
   return (
     <div className="space-y-2.5">
-      <div className={`grid gap-2 ${tabs.length === 4 ? "grid-cols-4" : "grid-cols-3"}`}>
+      <div className={`grid gap-2 ${tabs.length === 5 ? "grid-cols-5" : "grid-cols-3"}`}>
         {tabs.map((tab) => {
           const active = sort === tab.value;
           return (
@@ -124,7 +128,7 @@ export function FilterTabs({
       <div className="flex items-center gap-2">
         <Segmented className="flex-1" options={mediaTabs} value={media} onChange={onMediaChange} />
         {/* Feed-ul e construit pe trailere TMDB — Top Filelist n-are echivalent. */}
-        {!isFilelist && (
+        {!isFilelist && sort !== "wishlist" && (
           <Segmented
             className="w-[5.5rem] shrink-0"
             options={modeTabs}

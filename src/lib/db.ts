@@ -234,6 +234,42 @@ export function getDb(): DatabaseSync {
     -- Nesortat/neunic, pentru căutările după ratingKey (activity-log, legare).
     CREATE INDEX IF NOT EXISTS idx_media_plex_key ON media(plex_rating_key) WHERE plex_rating_key IS NOT NULL;
 
+    -- Watchlist-urile Plex ale prietenilor (watchlist/sync.ts); pagina doar citește.
+    CREATE TABLE IF NOT EXISTS watchlist_users (
+      uuid TEXT PRIMARY KEY,
+      username TEXT NOT NULL,
+      name TEXT NOT NULL,
+      private INTEGER NOT NULL DEFAULT 0,
+      synced_at TEXT
+    );
+    CREATE TABLE IF NOT EXISTS watchlist_items (
+      item_id TEXT PRIMARY KEY,
+      media_type TEXT NOT NULL CHECK(media_type IN ('movie','tv')),
+      plex_title TEXT NOT NULL,
+      year INTEGER,
+      tmdb_id INTEGER,
+      imdb_id TEXT,
+      title TEXT,
+      original_title TEXT,
+      secondary_title TEXT,
+      poster_path TEXT,
+      episode_count INTEGER,
+      details_at TEXT
+    );
+    CREATE TABLE IF NOT EXISTS watchlist_entries (
+      user_uuid TEXT NOT NULL,
+      item_id TEXT NOT NULL,
+      added_at TEXT,
+      PRIMARY KEY (user_uuid, item_id)
+    );
+    -- ep = '' la filme, „SxE” la episoade (item_id e atunci al serialului).
+    CREATE TABLE IF NOT EXISTS watchlist_watched (
+      user_uuid TEXT NOT NULL,
+      item_id TEXT NOT NULL,
+      ep TEXT NOT NULL,
+      PRIMARY KEY (user_uuid, item_id, ep)
+    );
+
     CREATE TABLE IF NOT EXISTS recent_watch_cache (
       plex_rating_key TEXT NOT NULL,
       username TEXT NOT NULL,

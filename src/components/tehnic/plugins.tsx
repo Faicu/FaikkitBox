@@ -13,6 +13,7 @@ import {
   Trash2,
   Radar,
   Sparkles,
+  Heart,
 } from "lucide-react";
 
 // Catalogul Watcher-ului din Tehnic → „Plugin-uri active”: iconița și
@@ -130,6 +131,15 @@ export const WATCHER_TASK_INFO: Record<string, WatcherTaskInfo> = {
       "Dacă datasetul nu s-a schimbat (același ETag), nu se descarcă nimic.",
     ],
     icon: <Star className="h-3.5 w-3.5 text-amber-400" />,
+  },
+  watchlist: {
+    summary: "Watchlist-urile Plex ale prietenilor și ce au vizionat, pentru Descoperă.",
+    points: [
+      "Din Plex (community.plex.tv) vin listele și istoricul fiecărui prieten; istoricul serverului completează vizionările.",
+      "Numele, posterul și nota se cer o singură dată per titlu; la seriale, numărul de episoade se reîmprospătează zilnic.",
+      "Dacă o listă nu poate fi citită sau e privată, rămâne ultima variantă citită.",
+    ],
+    icon: <Heart className="h-3.5 w-3.5 text-pink-400" />,
   },
   "update-check": {
     summary: "Plex (beta), Immich, pachete Ubuntu și cererea de repornire.",

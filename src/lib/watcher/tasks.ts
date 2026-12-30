@@ -317,6 +317,21 @@ export const WATCHER_TASKS: WatcherTask[] = [
   },
 
   // -------------------------------------------------------------------------
+  // Watchlist-urile Plex pentru tabul Wishlist din Descoperă (watchlist/sync.ts).
+  {
+    id: "watchlist",
+    label: "Wishlist Plex",
+    delayMs: 40 * SEC,
+    everyMs: HOUR,
+    controllable: true,
+    async run() {
+      const { syncWatchlists } = await import("../watchlist/sync");
+      const { summary, error } = await syncWatchlists();
+      return error ? { summary, nextAt: null, error } : summary;
+    },
+  },
+
+  // -------------------------------------------------------------------------
   // Actualizările disponibile (update-check.ts), la 24h. Fără niciun răspuns
   // (fără rețea), se reia peste o oră.
   {

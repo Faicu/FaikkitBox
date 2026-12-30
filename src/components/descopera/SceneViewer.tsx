@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ExternalLink, Shuffle, Plus } from "lucide-react";
@@ -10,7 +10,16 @@ import { getTmdbDetails } from "@/lib/tmdb/tmdb.functions";
 import { AddMediaWizard } from "@/components/principala/AddMediaWizard";
 import { BorderFlowSweep } from "@/components/BorderFlowSweep";
 
-export function SceneViewer({ item, onClose }: { item: DiscoverTitle; onClose: () => void }) {
+export function SceneViewer({
+  item,
+  onClose,
+  extra,
+}: {
+  item: DiscoverTitle;
+  onClose: () => void;
+  // Rânduri proprii tabului (Wishlist: cine vrea titlul).
+  extra?: ReactNode;
+}) {
   const videosFn = useServerFn(getTmdbVideos);
   const detailsFn = useServerFn(getTmdbDetails);
   const [videoIndex, setVideoIndex] = useState(0);
@@ -85,6 +94,8 @@ export function SceneViewer({ item, onClose }: { item: DiscoverTitle; onClose: (
                 Niciun clip disponibil pentru acest titlu.
               </div>
             )}
+
+            {extra}
 
             {detailsQuery.isLoading ? (
               <div className="h-12 skeleton-sweep rounded-lg" />

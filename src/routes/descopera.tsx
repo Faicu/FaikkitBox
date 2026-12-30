@@ -7,6 +7,7 @@ import { DiscoverGrid } from "@/components/descopera/DiscoverGrid";
 import { FeedView } from "@/components/descopera/FeedView";
 import { FilterTabs, type DiscoverMode, type DiscoverTab } from "@/components/descopera/FilterTabs";
 import { TopTorrentsGrid } from "@/components/descopera/TopTorrentsGrid";
+import { WishlistGrid } from "@/components/descopera/WishlistGrid";
 import { requireAuthBeforeLoad } from "@/lib/auth/admin-route-guard";
 import { DEFAULT_TOP_PERIOD, type TopPeriodHours } from "@/lib/filelist/top-torrents";
 import { adminStatusQuery } from "@/lib/queries";
@@ -27,9 +28,12 @@ function DescoperaPage() {
   const [period, setPeriod] = useState<TopPeriodHours>(DEFAULT_TOP_PERIOD);
   const { data: adminData } = useQuery(adminStatusQuery);
   const isAdmin = !!adminData?.isAdmin;
-  // Top Filelist e doar pentru admin; dacă statutul se schimbă cu tabul deschis,
+  // Filelist și Wishlist sunt doar pentru admin; dacă statutul se schimbă cu tabul deschis,
   // se revine la Trending în loc de o grilă cu eroare.
-  const sort = selectedSort === "filelist_top" && !isAdmin ? "trending" : selectedSort;
+  const sort =
+    (selectedSort === "filelist_top" || selectedSort === "wishlist") && !isAdmin
+      ? "trending"
+      : selectedSort;
 
   return (
     <PageShell title="Descoperă" subtitle="Filme · Seriale · Trailere">
@@ -45,7 +49,9 @@ function DescoperaPage() {
         isAdmin={isAdmin}
       />
 
-      {sort === "filelist_top" ? (
+      {sort === "wishlist" ? (
+        <WishlistGrid media={media} />
+      ) : sort === "filelist_top" ? (
         <TopTorrentsGrid media={media} hours={period} />
       ) : mode === "grid" ? (
         <DiscoverGrid sort={sort} media={media} />

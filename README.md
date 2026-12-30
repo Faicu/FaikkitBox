@@ -49,7 +49,7 @@ Construit cu [TanStack Start](https://tanstack.com/start) (React 19 + TanStack R
 
 **Acasă** — singura pagină accesibilă fără cont. Status live Plex: sesiuni în curs (cu poziția de redare care avansează la secundă și modul real de redare — un video copiat cu sunetul convertit apare ca Direct Stream + „Audio TrueHD → E-AC3”, nu ca transcodare), biblioteci, top vizionate, recent adăugate. Butonul **„Adaugă film/serial”** deschide wizard-ul de adăugare (cont aprobat); adminul are și căutarea manuală pe Filelist. Vizitatorii neautentificați văd butoanele **Înregistrare**/**Autentificare**.
 
-**Descoperă** — explorare în grilă sau feed video, cu sursele Trending / Populare / Noi și, doar pentru admin, **Top Filelist** (cele mai seedate torrente, pe 24h/48h/72h/7 zile, grupate pe titlu). Nota afișată e cea **IMDb** (notă + voturi), din datasetul oficial zilnic — nu cea TMDB, care diferă vizibil. Orice titlu deschide wizard-ul direct pe el.
+**Descoperă** — explorare în grilă sau feed video, cu sursele Trending / Populare / Noi și, doar pentru admin, **Top Filelist** (cele mai seedate torrente, pe 24h/48h/72h/7 zile, grupate pe titlu) și **Wishlist** (watchlist-urile Plex ale prietenilor, cu cine vrea fiecare titlu, ce a vizionat deja și ce e în bibliotecă; titlurile vizionate se pot ascunde). Nota afișată e cea **IMDb** (notă + voturi), din datasetul oficial zilnic — nu cea TMDB, care diferă vizibil. Orice titlu deschide wizard-ul direct pe el.
 
 **Bibliotecă** — tot ce e descărcat prin aplicație sau era deja în Plex (backfill), citit din tabela `media`, fără cereri Plex/TMDB la navigare; toată lista deodată, căutare, grupare pe serial. Deasupra, **filmele așteptate** (urmărite, încă negăsite pe Filelist). Drawer-ul unui titlu arată calitatea, starea subtitrării (raport per fișier, per episod la pachete, și dacă reîncercarea zilnică o mai caută), cine a văzut, link spre pagina torrentului pe Filelist, plus acțiunile: corectare subtitrare, ștergere completă, comutatorul de urmărire la seriale.
 
@@ -82,7 +82,7 @@ Primul admin al unei instalări noi vine din `ADMIN_USER`/`ADMIN_PASS` din `.env
 
 **Ce nu poate un user obișnuit** — toate verificate pe server, nu doar ascunse în UI:
 
-- paginile Immich, Sistem, Tehnic, Utilizatori; tabul Top Filelist din Descoperă; căutarea manuală Filelist și alegerea manuală a torrentului;
+- paginile Immich, Sistem, Tehnic, Utilizatori; taburile Top Filelist și Wishlist din Descoperă; căutarea manuală Filelist și alegerea manuală a torrentului;
 - **altă calitate decât 1080p**, cu excepția titlurilor care nu există deloc la 1080p pe Filelist (wizard-ul îi arată atunci calitățile disponibile). Serverul verifică torrentul după rezultatele căutării făcute de același utilizator în wizard (`download-quality.ts`, ținute 6 h în memorie), nu după numele trimis de browser;
 - **ștergerea pe loc în primele 48 h** de la descărcare (regula hit and run de pe Filelist, socotită pentru tot pachetul de sezon): cererea e acceptată, dar ștergerea se **programează** la împlinirea celor 48 h (vezi [Viața unei descărcări](#viața-unei-descărcări)). Doar adminul poate șterge pe loc. Un titlu îl poate șterge cel care l-a adăugat sau adminul (`isAdminOrOwner`).
 
