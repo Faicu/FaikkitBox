@@ -53,7 +53,7 @@ Construit cu [TanStack Start](https://tanstack.com/start) (React 19 + TanStack R
 
 **Bibliotecă** — tot ce e descărcat prin aplicație sau era deja în Plex (backfill), citit din tabela `media`, fără cereri Plex/TMDB la navigare; toată lista deodată, căutare, grupare pe serial. Deasupra, **filmele așteptate** (urmărite, încă negăsite pe Filelist). Drawer-ul unui titlu arată calitatea, starea subtitrării (raport per fișier, per episod la pachete, și dacă reîncercarea zilnică o mai caută), cine a văzut, link spre pagina torrentului pe Filelist, plus acțiunile: corectare subtitrare, ștergere completă, comutatorul de urmărire la seriale.
 
-**qBittorrent** — viteze, torrente active/total, filtre pe stări (inclusiv stările `stopped*` din qBittorrent 5), căutare, totalul urcat și rația pe fiecare torrent (lista „Seed” e ordonată după totalul urcat), pauză/reluare globală sau individuală, ștergere torrent + fișiere.
+**qBittorrent** — viteze, torrente active/total, filtre pe stări (inclusiv stările `stopped*` din qBittorrent 5), căutare, totalul urcat și rația pe fiecare torrent (lista „Seed” e ordonată după totalul urcat), pauză/reluare globală sau individuală, ștergere torrent + fișiere. Cardul „Încărcare” arată cât s-a urcat în ultimele 24h (sarcina „Upload qBittorrent” a Watcher-ului) și totalul dintotdeauna.
 
 **Immich** — număr de fișiere, spațiu ocupat, joburile în curs (cele terminate rămân 30s), Restart/Update. Încărcările ajung în jurnal prin sarcina „Încărcări Immich” a Watcher-ului.
 

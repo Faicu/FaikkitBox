@@ -38,6 +38,8 @@ export interface QbitData {
   sessionUp: number;
   alltimeDl?: number;
   alltimeUp?: number;
+  // Vezi qbit-upload-history.server.ts.
+  lastDayUp?: { bytes: number; since: number } | null;
   largestEta?: { name: string; eta: number; remaining: number } | null;
   perCategory?: Array<{ category: string; count: number; dlspeed: number; upspeed: number }>;
 }
@@ -201,6 +203,12 @@ async function collectQbitData(): Promise<QbitData> {
       // Spațiul liber rămâne 0 — endpoint indisponibil pe unele versiuni.
     }
 
+    let lastDayUp: QbitData["lastDayUp"] = null;
+    if (alltimeUp > 0) {
+      const { uploadInLastDay } = await import("./qbit-upload-history.server");
+      lastDayUp = uploadInLastDay(alltimeUp);
+    }
+
     const torrents: QbitTorrent[] = torrentsRaw.map((t) => ({
       hash: t.hash,
       name: t.name,
@@ -273,6 +281,7 @@ async function collectQbitData(): Promise<QbitData> {
       sessionUp: Number(xfer?.up_info_data ?? 0),
       alltimeDl,
       alltimeUp,
+      lastDayUp,
       largestEta,
       perCategory,
     };

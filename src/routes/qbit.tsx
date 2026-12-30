@@ -63,6 +63,13 @@ function stateBadge(state: string) {
 }
 
 // qBittorrent trimite -1 când rația e infinită.
+// Cât istoricul e mai scurt de o zi, se spune de când se numără.
+function lastDayLabel(since: number) {
+  if (Date.now() - since > 23.5 * 60 * 60 * 1000) return "24h";
+  const time = new Date(since).toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" });
+  return `De la ${time}`;
+}
+
 function uploadSummary(t: { uploaded: number; ratio: number }) {
   return `↑ ${formatBytes(t.uploaded)} · rație ${t.ratio < 0 ? "∞" : t.ratio.toFixed(2)}`;
 }
@@ -180,7 +187,16 @@ function QbitPage() {
             <StatCard
               label="Încărcare"
               value={formatSpeed(data.upSpeed)}
-              sub={`Total ${formatBytes(data.totalUp)}`}
+              sub={
+                <>
+                  {data.lastDayUp && (
+                    <div>
+                      {lastDayLabel(data.lastDayUp.since)}: {formatBytes(data.lastDayUp.bytes)}
+                    </div>
+                  )}
+                  <div>Total {formatBytes(data.alltimeUp || data.totalUp)}</div>
+                </>
+              }
               icon={<ArrowUp className="h-4 w-4" />}
               accent="text-emerald-400"
             />
