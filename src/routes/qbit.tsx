@@ -138,6 +138,8 @@ function QbitPage() {
         <>
           <TrafficCard data={data} />
 
+          <TrackerCheckCard />
+
           <div className="grid grid-cols-3 gap-2 text-center text-xs">
             <button
               onClick={() => setOpenList((v) => (v === "downloading" ? null : "downloading"))}
@@ -158,8 +160,6 @@ function QbitPage() {
               <b className="block text-lg">{data.counts.paused}</b>Oprite
             </button>
           </div>
-
-          <TrackerCheckCard />
 
           <div className="flex gap-2">
             <button
