@@ -40,6 +40,8 @@ export interface QbitData {
   alltimeUp?: number;
   // De când se numără sessionDl/sessionUp.
   startedAt?: number | null;
+  // Cea mai bună viteză măsurată de speedtest (bytes/s): maximul cadranelor.
+  lineSpeed?: { down: number; up: number };
   largestEta?: { name: string; eta: number; remaining: number } | null;
   perCategory?: Array<{ category: string; count: number; dlspeed: number; upspeed: number }>;
 }
@@ -206,6 +208,14 @@ async function collectQbitData(): Promise<QbitData> {
     const { qbitStartedAt } = await import("./qbit-started.server");
     const startedAt = await cachedAsync("qbit:started", 60_000, qbitStartedAt);
 
+    const { getDb } = await import("../db");
+    const lineSpeed = getDb()
+      .prepare(
+        `SELECT COALESCE(MAX(download), 0) AS down, COALESCE(MAX(upload), 0) AS up
+           FROM speedtest_history`,
+      )
+      .get() as { down: number; up: number };
+
     const torrents: QbitTorrent[] = torrentsRaw.map((t) => ({
       hash: t.hash,
       name: t.name,
@@ -279,6 +289,7 @@ async function collectQbitData(): Promise<QbitData> {
       alltimeDl,
       alltimeUp,
       startedAt,
+      lineSpeed,
       largestEta,
       perCategory,
     };

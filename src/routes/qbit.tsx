@@ -113,7 +113,7 @@ function QbitPage() {
 
       {isLoading && (
         <div className="space-y-4">
-          <div className="h-44 skeleton-sweep rounded-2xl" />
+          <div className="h-64 skeleton-sweep rounded-2xl" />
           <div className="space-y-2">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="h-16 skeleton-sweep rounded-2xl" />
