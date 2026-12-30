@@ -2,27 +2,15 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import {
-  ArrowDown,
-  ArrowUp,
-  HardDrive,
-  ArrowUpDown,
-  Timer,
-  Play,
-  Pause,
-  ChevronDown,
-  Search,
-  X,
-  Trash2,
-} from "lucide-react";
+import { Timer, Play, Pause, ChevronDown, Search, X, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageShell } from "@/components/PageShell";
-import { StatCard } from "@/components/StatCard";
 import { Meter } from "@/components/Meter";
 import { ErrorCard } from "@/components/ErrorCard";
 import { ServiceHeaderActions, ServiceJobOutput } from "@/components/ServiceHeaderActions";
 import { useServiceRecovery } from "@/components/useServiceRecovery";
+import { TrafficCard } from "@/components/qbit/TrafficCard";
 import { TrackerCheckCard } from "@/components/qbit/TrackerCheckCard";
 import { TehnicSubNav } from "@/components/tehnic/TehnicSubNav";
 import { qbitQuery } from "@/lib/queries";
@@ -60,12 +48,6 @@ function stateBadge(state: string) {
   if (s.includes("error")) return { text: "Eroare", cls: "bg-red-500/20 text-red-400" };
   if (s.includes("stall")) return { text: "Blocat", cls: "bg-amber-500/20 text-amber-400" };
   return { text: state, cls: "bg-muted text-muted-foreground" };
-}
-
-function sessionTrafficLabel(startedAt: number | null | undefined) {
-  if (!startedAt) return "Trafic de la pornire";
-  const day = new Date(startedAt).toLocaleDateString("ro-RO", { day: "numeric", month: "short" });
-  return `Trafic din ${day}`;
 }
 
 // qBittorrent trimite -1 când rația e infinită.
@@ -131,11 +113,7 @@ function QbitPage() {
 
       {isLoading && (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-2">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-20 skeleton-sweep rounded-2xl" />
-            ))}
-          </div>
+          <div className="h-44 skeleton-sweep rounded-2xl" />
           <div className="space-y-2">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="h-16 skeleton-sweep rounded-2xl" />
@@ -158,56 +136,7 @@ function QbitPage() {
 
       {data?.status === "ok" && (
         <>
-          <div className="flex gap-2">
-            <button
-              onClick={() => mutation.mutate({ hashes: "all", action: "resume" })}
-              disabled={pendingAll}
-              className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-3 py-2 text-sm font-medium text-emerald-400 transition-transform hover:bg-emerald-500/25 active:scale-[0.97] disabled:opacity-50"
-            >
-              <Play className="h-4 w-4" /> Reia toate
-            </button>
-            <button
-              onClick={() => mutation.mutate({ hashes: "all", action: "pause" })}
-              disabled={pendingAll}
-              className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/15 px-3 py-2 text-sm font-medium text-amber-400 transition-transform hover:bg-amber-500/25 active:scale-[0.97] disabled:opacity-50"
-            >
-              <Pause className="h-4 w-4" /> Oprește toate
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <StatCard
-              label="Descărcare"
-              value={formatSpeed(data.dlSpeed)}
-              sub={`Total ${formatBytes(data.totalDl)}`}
-              icon={<ArrowDown className="h-4 w-4" />}
-              accent="text-sky-400"
-            />
-            <StatCard
-              label="Încărcare"
-              value={formatSpeed(data.upSpeed)}
-              sub={`Total ${formatBytes(data.totalUp)}`}
-              icon={<ArrowUp className="h-4 w-4" />}
-              accent="text-emerald-400"
-            />
-            <StatCard
-              label={sessionTrafficLabel(data.startedAt)}
-              value={
-                <>
-                  <div>↓ {formatBytes(data.sessionDl)}</div>
-                  <div>↑ {formatBytes(data.sessionUp)}</div>
-                </>
-              }
-              icon={<ArrowUpDown className="h-4 w-4" />}
-              accent="text-sky-400"
-            />
-            <StatCard
-              label="Spațiu liber"
-              value={formatBytes(data.freeSpaceOnDisk)}
-              icon={<HardDrive className="h-4 w-4" />}
-              accent="text-sky-400"
-            />
-          </div>
+          <TrafficCard data={data} />
 
           <div className="grid grid-cols-3 gap-2 text-center text-xs">
             <button
@@ -231,6 +160,23 @@ function QbitPage() {
           </div>
 
           <TrackerCheckCard />
+
+          <div className="flex gap-2">
+            <button
+              onClick={() => mutation.mutate({ hashes: "all", action: "resume" })}
+              disabled={pendingAll}
+              className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-3 py-2 text-sm font-medium text-emerald-400 transition-transform hover:bg-emerald-500/25 active:scale-[0.97] disabled:opacity-50"
+            >
+              <Play className="h-4 w-4" /> Reia toate
+            </button>
+            <button
+              onClick={() => mutation.mutate({ hashes: "all", action: "pause" })}
+              disabled={pendingAll}
+              className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/15 px-3 py-2 text-sm font-medium text-amber-400 transition-transform hover:bg-amber-500/25 active:scale-[0.97] disabled:opacity-50"
+            >
+              <Pause className="h-4 w-4" /> Oprește toate
+            </button>
+          </div>
 
           {openList &&
             (() => {
@@ -308,30 +254,6 @@ function QbitPage() {
                 </section>
               );
             })()}
-
-          {(data.alltimeDl != null || data.alltimeUp != null) && (
-            <div className="grid grid-cols-2 gap-2">
-              <StatCard
-                label="Total descărcat"
-                value={formatBytes(data.alltimeDl ?? 0)}
-                icon={<ArrowDown className="h-4 w-4" />}
-                accent="text-sky-400"
-              />
-              <StatCard
-                label="Total încărcat"
-                value={formatBytes(data.alltimeUp ?? 0)}
-                sub={`Rație totală ${(() => {
-                  const dl = data.alltimeDl ?? 0;
-                  const up = data.alltimeUp ?? 0;
-                  if (dl > 0) return (up / dl).toFixed(2);
-                  if (up > 0) return "∞";
-                  return "0.00";
-                })()}`}
-                icon={<ArrowUp className="h-4 w-4" />}
-                accent="text-emerald-400"
-              />
-            </div>
-          )}
 
           {data.largestEta && (
             <section>
