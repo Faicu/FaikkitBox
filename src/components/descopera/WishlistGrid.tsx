@@ -194,7 +194,13 @@ function WishlistCard({ item, onClick }: { item: WishlistItem; onClick: () => vo
           )}
         </div>
         {item.wanters.slice(0, MAX_NAMES).map((w) => (
-          <WanterRow key={w.id} wanter={w} total={item.episodeCount} />
+          // De la trei rânduri în sus data nu mai încape pe poster; e în fereastră.
+          <WanterRow
+            key={w.id}
+            wanter={w}
+            total={item.episodeCount}
+            showDate={item.wanters.length < MAX_NAMES}
+          />
         ))}
         {extra > 0 && <div className="text-[10px] text-white/70">+{extra} alții</div>}
       </div>
@@ -212,7 +218,15 @@ function formatAdded(iso: string): string {
 }
 
 // Numele întreg al celui care vrea titlul și, mare, dacă l-a vizionat.
-function WanterRow({ wanter, total }: { wanter: WishlistWanter; total: number | null }) {
+function WanterRow({
+  wanter,
+  total,
+  showDate = true,
+}: {
+  wanter: WishlistWanter;
+  total: number | null;
+  showDate?: boolean;
+}) {
   const style = {
     watched: "bg-sky-500 text-white",
     partial: "bg-amber-400 text-black",
@@ -221,7 +235,7 @@ function WanterRow({ wanter, total }: { wanter: WishlistWanter; total: number | 
   return (
     <div className={`rounded-lg px-2 py-1 ${style}`}>
       <div className="break-words text-[11px] font-semibold leading-tight">{wanter.name}</div>
-      {wanter.addedAt && (
+      {showDate && wanter.addedAt && (
         <div className="text-[10px] leading-tight opacity-80">
           adăugat {formatAdded(wanter.addedAt)}
         </div>
