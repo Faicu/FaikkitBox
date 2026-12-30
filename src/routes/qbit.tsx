@@ -62,13 +62,13 @@ function stateBadge(state: string) {
   return { text: state, cls: "bg-muted text-muted-foreground" };
 }
 
-// qBittorrent trimite -1 când rația e infinită.
 function sessionTrafficLabel(startedAt: number | null | undefined) {
   if (!startedAt) return "Trafic de la pornire";
   const day = new Date(startedAt).toLocaleDateString("ro-RO", { day: "numeric", month: "short" });
   return `Trafic din ${day}`;
 }
 
+// qBittorrent trimite -1 când rația e infinită.
 function uploadSummary(t: { uploaded: number; ratio: number }) {
   return `↑ ${formatBytes(t.uploaded)} · rație ${t.ratio < 0 ? "∞" : t.ratio.toFixed(2)}`;
 }
