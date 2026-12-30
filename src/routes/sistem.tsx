@@ -30,7 +30,7 @@ import {
   ServiceUpdateBanner,
 } from "@/components/ServiceHeaderActions";
 import { TehnicSubNav } from "@/components/tehnic/TehnicSubNav";
-import { DiskRecovery } from "@/components/DiskRecovery";
+import { DiskErrors, DiskRecovery, DiskStatusBadge } from "@/components/DiskRecovery";
 import { hostHistoryQuery, hostQuery, versionsQuery } from "@/lib/queries";
 import {
   DISK_MOUNTS,
@@ -217,7 +217,10 @@ function HostPage() {
           )}
 
           <section>
-            <SectionTitle icon={<HardDrive className="h-3.5 w-3.5" />}>Discuri</SectionTitle>
+            <SectionTitle icon={<HardDrive className="h-3.5 w-3.5" />}>
+              Discuri
+              <DiskStatusBadge />
+            </SectionTitle>
             <div className="rounded-2xl glass-card p-3 space-y-4">
               {DISK_MOUNTS.map(({ mount, label }) => (
                 <DiskRow
@@ -227,6 +230,7 @@ function HostPage() {
                   history={history.map((p) => p.disks[mount])}
                 />
               ))}
+              <DiskErrors />
             </div>
           </section>
 
