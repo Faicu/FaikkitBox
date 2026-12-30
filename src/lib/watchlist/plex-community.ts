@@ -137,7 +137,7 @@ export async function fetchAddedDates(): Promise<
 export async function fetchDiscoverMeta(itemId: string) {
   const json = await fetchJson<{
     MediaContainer?: {
-      Metadata?: Array<{ leafCount?: number; Guid?: Array<{ id: string }> }>;
+      Metadata?: Array<{ Guid?: Array<{ id: string }> }>;
     };
   }>(
     `https://discover.provider.plex.tv/library/metadata/${encodeURIComponent(itemId)}?includeGuids=1`,
@@ -151,6 +151,5 @@ export async function fetchDiscoverMeta(itemId: string) {
   return {
     tmdbId: Number(guid("tmdb://")) || null,
     imdbId: guid("imdb://"),
-    episodeCount: meta.leafCount ?? null,
   };
 }

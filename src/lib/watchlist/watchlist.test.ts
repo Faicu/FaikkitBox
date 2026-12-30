@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { matchLocalViews, watchState } from "./state";
+import { airedEpisodeCount, matchLocalViews, watchState } from "./state";
 import type { SyncSources } from "./sync";
 
 process.env.FAIKKITBOX_DB_PATH = join(mkdtempSync(join(tmpdir(), "faikkitbox-test-")), "test.db");
@@ -87,6 +87,17 @@ describe("wishlist", () => {
     expect(watchState("tv", 2, 2)).toBe("watched");
     expect(watchState("tv", 2, null)).toBe("partial");
     expect(watchState("movie", 0, null)).toBe("unseen");
+  });
+
+  it("totalul serialului: doar episoadele apărute, fără speciale", () => {
+    const seasons = [
+      { season_number: 0, episode_count: 300 },
+      { season_number: 1, episode_count: 10 },
+      { season_number: 2, episode_count: 10 },
+      { season_number: 3, episode_count: 8 },
+    ];
+    expect(airedEpisodeCount(seasons, { season_number: 2, episode_number: 4 })).toBe(14);
+    expect(airedEpisodeCount(seasons, null)).toBeNull();
   });
 
   it("un remake cu același nume nu trece drept văzut", () => {

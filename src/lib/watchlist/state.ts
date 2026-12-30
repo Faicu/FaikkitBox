@@ -14,6 +14,25 @@ export function watchState(
   return episodeCount && episodes >= episodeCount ? "watched" : "partial";
 }
 
+// Episoadele apărute, fără speciale, din sezoanele TMDB. `leafCount` din Plex
+// le numără și pe cele speciale (Urzeala tronurilor: 373 în loc de 73).
+export function airedEpisodeCount(
+  seasons: Array<{ season_number: number; episode_count: number }>,
+  last: { season_number: number; episode_number: number } | null | undefined,
+): number | null {
+  if (!last) return null;
+  let total = 0;
+  for (const s of seasons) {
+    if (s.season_number < 1 || s.season_number > last.season_number) continue;
+    // La numerotarea continuă (anime) numărul episodului depășește sezonul.
+    total +=
+      s.season_number === last.season_number
+        ? Math.min(s.episode_count, last.episode_number)
+        : s.episode_count;
+  }
+  return total || null;
+}
+
 // Cheia unui episod; null pentru speciale (sezonul 0), care nu intră în total.
 export function episodeKey(season?: number | null, episode?: number | null): string | null {
   return season && season > 0 && episode != null ? `${season}x${episode}` : null;

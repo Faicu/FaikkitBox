@@ -9,7 +9,13 @@ import { findRomanianAkaTitle } from "../tmdb/tmdb-title-lookup";
 import { tmdbFetch } from "../tmdb/tmdb-client";
 import { hasRomanianTitle, secondaryTitle } from "../media/title-label";
 import * as plex from "./plex-community";
-import { episodeKey, matchLocalViews, type KnownItem, type LocalView } from "./state";
+import {
+  airedEpisodeCount,
+  episodeKey,
+  matchLocalViews,
+  type KnownItem,
+  type LocalView,
+} from "./state";
 
 // Sursele, separat de logică, ca testele să le înlocuiască.
 export interface SyncSources {
@@ -44,12 +50,15 @@ interface TmdbDetail {
   original_name?: string;
   original_language?: string;
   poster_path?: string | null;
+  // Doar la seriale.
+  seasons?: Array<{ season_number: number; episode_count: number }>;
+  last_episode_to_air?: { season_number: number; episode_number: number } | null;
 }
 
 async function fetchDetails(itemId: string, mediaType: "movie" | "tv"): Promise<ItemDetails> {
   const meta = await plex.fetchDiscoverMeta(itemId);
   const empty = { title: null, originalTitle: null, secondaryTitle: null, posterPath: null };
-  if (!meta.tmdbId) return { ...meta, ...empty };
+  if (!meta.tmdbId) return { ...meta, ...empty, episodeCount: null };
   const path = `/${mediaType}/${meta.tmdbId}`;
   const [ro, en] = await Promise.all([
     tmdbFetch<TmdbDetail>(`${path}?language=ro-RO`),
@@ -63,6 +72,8 @@ async function fetchDetails(itemId: string, mediaType: "movie" | "tv"): Promise<
     : (await findRomanianAkaTitle(mediaType, meta.tmdbId)) || english || original;
   return {
     ...meta,
+    episodeCount:
+      mediaType === "tv" ? airedEpisodeCount(ro.seasons ?? [], ro.last_episode_to_air) : null,
     title: title || null,
     originalTitle: original || null,
     secondaryTitle: secondaryTitle(title, original, english),
