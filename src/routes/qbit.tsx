@@ -187,16 +187,7 @@ function QbitPage() {
             <StatCard
               label="Încărcare"
               value={formatSpeed(data.upSpeed)}
-              sub={
-                <>
-                  {data.lastDayUp && (
-                    <div>
-                      {lastDayLabel(data.lastDayUp.since)}: {formatBytes(data.lastDayUp.bytes)}
-                    </div>
-                  )}
-                  <div>Total {formatBytes(data.alltimeUp || data.totalUp)}</div>
-                </>
-              }
+              sub={`Total ${formatBytes(data.totalUp)}`}
               icon={<ArrowUp className="h-4 w-4" />}
               accent="text-emerald-400"
             />
@@ -332,13 +323,25 @@ function QbitPage() {
               <StatCard
                 label="Total încărcat"
                 value={formatBytes(data.alltimeUp ?? 0)}
-                sub={`Rație totală ${(() => {
-                  const dl = data.alltimeDl ?? 0;
-                  const up = data.alltimeUp ?? 0;
-                  if (dl > 0) return (up / dl).toFixed(2);
-                  if (up > 0) return "∞";
-                  return "0.00";
-                })()}`}
+                sub={
+                  <>
+                    {data.lastDayUp && (
+                      <div>
+                        {lastDayLabel(data.lastDayUp.since)}: {formatBytes(data.lastDayUp.bytes)}
+                      </div>
+                    )}
+                    <div>
+                      Rație totală{" "}
+                      {(() => {
+                        const dl = data.alltimeDl ?? 0;
+                        const up = data.alltimeUp ?? 0;
+                        if (dl > 0) return (up / dl).toFixed(2);
+                        if (up > 0) return "∞";
+                        return "0.00";
+                      })()}
+                    </div>
+                  </>
+                }
                 icon={<ArrowUp className="h-4 w-4" />}
                 accent="text-emerald-400"
               />
