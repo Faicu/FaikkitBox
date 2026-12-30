@@ -32,6 +32,7 @@ export interface KnownItem {
   itemId: string;
   mediaType: "movie" | "tv";
   titles: Array<string | null>;
+  year?: number | null;
 }
 
 export interface LocalView {
@@ -41,10 +42,12 @@ export interface LocalView {
   season?: number;
   episode?: number;
   ratingKey?: string;
+  year?: number;
 }
 
 // `guids` = ratingKey → ID Plex global (al serialului, la episoade). Titlurile
-// șterse din bibliotecă nu mai au unul — rămâne potrivirea după nume.
+// șterse din bibliotecă nu mai au unul — rămâne potrivirea după nume (la filme
+// și după an, ca un remake să nu treacă drept văzut).
 export function matchLocalViews(
   views: LocalView[],
   items: KnownItem[],
@@ -64,7 +67,13 @@ export function matchLocalViews(
     const guid = v.ratingKey ? guids.get(v.ratingKey) : undefined;
     const name = type === "movie" ? v.title : v.show;
     const id = guid ?? (name ? byTitle.get(`${type}|${normalizeTitle(name)}`) : undefined);
-    if (id && byId.get(id)?.mediaType === type) out.push({ itemId: id, ep });
+    const item = id ? byId.get(id) : undefined;
+    if (!item || item.mediaType !== type) continue;
+    // La episoade anul e al episodului, nu al premierei serialului.
+    if (!guid && type === "movie" && v.year && item.year && Math.abs(v.year - item.year) > 1) {
+      continue;
+    }
+    out.push({ itemId: item.itemId, ep });
   }
   return out;
 }

@@ -419,6 +419,7 @@ async function fetchPlexHistory(
       typeof e.historyKey === "string" ? e.historyKey.split("/").pop() || undefined : undefined;
     allEntries.push({
       title,
+      year: Number(String(e.originallyAvailableAt ?? "").slice(0, 4)) || undefined,
       show,
       season,
       episode,

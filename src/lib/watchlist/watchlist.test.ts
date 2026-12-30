@@ -89,6 +89,13 @@ describe("wishlist", () => {
     expect(watchState("movie", 0, null)).toBe("unseen");
   });
 
+  it("un remake cu același nume nu trece drept văzut", () => {
+    const items = [{ itemId: "m", mediaType: "movie" as const, titles: ["Hercule"], year: 2014 }];
+    const view = (year: number) => ({ type: "movie", title: "Hercule", year });
+    expect(matchLocalViews([view(1997)], items, new Map())).toEqual([]);
+    expect(matchLocalViews([view(2014)], items, new Map())).toHaveLength(1);
+  });
+
   it("istoricul serverului: după ID, iar pentru titlurile șterse după nume", () => {
     const items = [{ itemId: "s1", mediaType: "tv" as const, titles: ["Cămătarii"] }];
     expect(

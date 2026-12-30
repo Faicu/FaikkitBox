@@ -237,13 +237,16 @@ export async function syncWatchlists(
     console.warn("[watchlist] datele adăugării nu s-au citit:", e);
   }
 
-  // Detalii: o dată per titlu; la seriale, numărul de episoade se schimbă.
+  // Detalii: o dată per titlu. Zilnic se recer serialele (numărul de episoade
+  // se schimbă) și filmele rămase fără ID sau poster (des la cele noi).
   const due = db
     .prepare(
       `SELECT item_id, media_type FROM watchlist_items
         WHERE item_id IN (SELECT item_id FROM watchlist_entries)
           AND (details_at IS NULL
-               OR (media_type = 'tv' AND details_at < datetime('now', '-1 day')))`,
+               OR (details_at < datetime('now', '-1 day')
+                   AND (media_type = 'tv' OR tmdb_id IS NULL OR imdb_id IS NULL
+                        OR poster_path IS NULL)))`,
     )
     .all() as Array<{ item_id: string; media_type: "movie" | "tv" }>;
   const saveDetails = db.prepare(
@@ -299,18 +302,22 @@ export async function syncWatchlists(
 
   const items: KnownItem[] = (
     db
-      .prepare("SELECT item_id, media_type, plex_title, title, original_title FROM watchlist_items")
+      .prepare(
+        "SELECT item_id, media_type, plex_title, title, original_title, year FROM watchlist_items",
+      )
       .all() as Array<{
       item_id: string;
       media_type: "movie" | "tv";
       plex_title: string;
       title: string | null;
       original_title: string | null;
+      year: number | null;
     }>
   ).map((r) => ({
     itemId: r.item_id,
     mediaType: r.media_type,
     titles: [r.plex_title, r.title, r.original_title],
+    year: r.year,
   }));
   try {
     const marks = await sources.localViews(people, items);
