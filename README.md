@@ -236,6 +236,7 @@ Toate sarcinile periodice ale aplicației rulează sub un singur tact de o secun
 | Încărcări Immich        | 2 min                                 | încărcările, în jurnal                                                                         |
 | Backup bază de date     | zilnic                                | copie `VACUUM INTO`, vezi [Întreținere](#întreținere-backup-actualizări-retenție)              |
 | Rating-uri IMDb         | zilnic                                | datasetul oficial IMDb                                                                         |
+| Wishlist Plex           | orar                                  | watchlist-urile prietenilor Plex și ce au vizionat din ele, pentru Descoperă                   |
 | Actualizări disponibile | zilnic                                | Plex, Immich, Ubuntu                                                                           |
 | Reîncercare subtitrări  | zilnic / titlu                        | subtitrările care lipsesc sau sunt aproximative, 14 zile                                       |
 | Acțiuni întrerupte      | la pornire                            | închide acțiunile Restart/Update rămase „în curs”                                              |
@@ -369,6 +370,7 @@ src/
     filelist/           căutare, descărcare, subtitrări, curățare disc
     tmdb/               client TMDB, căutare, detalii, Descoperă
     imdb/               rating-uri IMDb din datasetul zilnic
+    watchlist/          Wishlist: citirea din Plex, sincronizarea, lista din DB
     tvmaze/             ora exactă de difuzare a unui episod
     services/           Plex, Immich, qBittorrent, Host
     system/             metrici, Restart/Update, actualizări, Ethernet,
