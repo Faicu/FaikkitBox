@@ -52,7 +52,7 @@ function stateBadge(state: string) {
 
 // qBittorrent trimite -1 când rația e infinită.
 function uploadSummary(t: { uploaded: number; ratio: number }) {
-  return `↑ ${formatBytes(t.uploaded)} · rație ${t.ratio < 0 ? "∞" : t.ratio.toFixed(2)}`;
+  return `Urcat ${formatBytes(t.uploaded)} · rație ${t.ratio < 0 ? "∞" : t.ratio.toFixed(2)}`;
 }
 
 function QbitPage() {
@@ -327,11 +327,6 @@ function QbitPage() {
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
                             <div className="truncate text-sm font-medium">{t.name}</div>
-                            {t.category ? (
-                              <span className="mt-0.5 inline-block rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                                {t.category}
-                              </span>
-                            ) : null}
                           </div>
                           <div className="flex shrink-0 items-center gap-1">
                             <span
@@ -377,19 +372,32 @@ function QbitPage() {
                             </button>
                           </div>
                         </div>
-                        <div className="mt-2">
-                          <Meter
-                            value={t.progress * 100}
-                            right={`${(t.progress * 100).toFixed(1)}%`}
-                            tone={tone}
-                            active={isSeeding ? "up" : isDownloading}
-                          />
+                        <div className="mt-2 flex items-center gap-2">
+                          {t.category ? (
+                            <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                              {t.category}
+                            </span>
+                          ) : null}
+                          <div className="flex-1">
+                            <Meter
+                              value={t.progress * 100}
+                              tone={tone}
+                              active={isSeeding ? "up" : isDownloading}
+                            />
+                          </div>
+                          <span className="text-[11px] text-muted-foreground tabular-nums">
+                            {(t.progress * 100).toFixed(isDownloading ? 1 : 0)}%
+                          </span>
                         </div>
-                        <div className="mt-1 flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
+                        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 text-[11px] text-muted-foreground tabular-nums">
                           <span>
                             {formatBytes(t.size * t.progress)} / {formatBytes(t.size)}
                           </span>
-                          <span className="flex items-center gap-2">
+                          <span>{uploadSummary(t)}</span>
+                        </div>
+                        {/* Doar când se mișcă ceva: „0 B/s” și „∞” încărcau degeaba cardul. */}
+                        {(isDownloading || t.dlspeed > 0 || t.upspeed > 0) && (
+                          <div className="mt-0.5 flex items-center justify-end gap-2 text-[11px] text-muted-foreground tabular-nums">
                             <span
                               className={`text-sky-400 transition-all ${
                                 t.dlspeed > 0
@@ -408,12 +416,9 @@ function QbitPage() {
                             >
                               ↑ {formatSpeed(t.upspeed)}
                             </span>
-                            <span>{formatEta(t.eta)}</span>
-                          </span>
-                        </div>
-                        <div className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
-                          Total {uploadSummary(t)}
-                        </div>
+                            {isDownloading && <span>{formatEta(t.eta)}</span>}
+                          </div>
+                        )}
                       </div>
                     );
                   })}
