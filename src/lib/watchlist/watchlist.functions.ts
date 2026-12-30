@@ -7,6 +7,8 @@ export interface WishlistWanter {
   name: string;
   state: WatchState;
   episodesSeen: number;
+  // ISO; null dacă Plex n-o mai are în activitate.
+  addedAt: string | null;
 }
 
 export interface WishlistItem extends DiscoverTitle {

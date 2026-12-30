@@ -232,7 +232,8 @@ export async function syncWatchlists(
       `UPDATE watchlist_entries SET added_at = ?1 WHERE item_id = ?2
          AND user_uuid = (SELECT uuid FROM watchlist_users WHERE username = ?3)`,
     );
-    for (const d of await sources.addedDates()) update.run(d.date, d.itemId, d.username);
+    for (const d of (await sources.addedDates()).reverse())
+      update.run(d.date, d.itemId, d.username);
   } catch (e) {
     console.warn("[watchlist] datele adăugării nu s-au citit:", e);
   }

@@ -202,6 +202,15 @@ function WishlistCard({ item, onClick }: { item: WishlistItem; onClick: () => vo
   );
 }
 
+function formatAdded(iso: string): string {
+  const date = new Date(iso);
+  return date.toLocaleDateString("ro-RO", {
+    day: "numeric",
+    month: "short",
+    year: date.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
+  });
+}
+
 // Numele întreg al celui care vrea titlul și, mare, dacă l-a vizionat.
 function WanterRow({ wanter, total }: { wanter: WishlistWanter; total: number | null }) {
   const style = {
@@ -212,6 +221,11 @@ function WanterRow({ wanter, total }: { wanter: WishlistWanter; total: number | 
   return (
     <div className={`rounded-lg px-2 py-1 ${style}`}>
       <div className="break-words text-[11px] font-semibold leading-tight">{wanter.name}</div>
+      {wanter.addedAt && (
+        <div className="text-[10px] leading-tight opacity-80">
+          adăugat {formatAdded(wanter.addedAt)}
+        </div>
+      )}
       {wanter.state === "watched" && (
         <div className="flex items-center gap-1 text-sm font-extrabold uppercase leading-tight">
           <Eye className="h-4 w-4" strokeWidth={3} /> Vizionat

@@ -106,26 +106,32 @@ export const fetchWatchHistory = (uuid: string) =>
     uuid,
   );
 
-// Data adăugării există doar în fluxul de activitate, pentru cele mai noi 100.
+// Data adăugării există doar în fluxul de activitate, paginat până la capăt.
 export async function fetchAddedDates(): Promise<
   Array<{ username: string; itemId: string; date: string }>
 > {
-  const data = await gql<{
-    activityFeed: {
-      nodes: Array<{
-        date?: string;
-        userV2?: { username: string };
-        metadataItem?: { id: string };
-      }>;
-    };
-  }>(
-    `{activityFeed(first:100,types:[WATCHLIST]){nodes{... on ActivityWatchlist{date userV2{username} metadataItem{id}}}}}`,
-  );
-  return data.activityFeed.nodes.flatMap((n) =>
-    n.date && n.userV2 && n.metadataItem
-      ? [{ username: n.userV2.username, itemId: n.metadataItem.id, date: n.date }]
-      : [],
-  );
+  interface Activity {
+    date?: string;
+    userV2?: { username: string };
+    metadataItem?: { id: string };
+  }
+  const out: Array<{ username: string; itemId: string; date: string }> = [];
+  let after: string | null = null;
+  for (let i = 0; i < MAX_PAGES; i++) {
+    const data: { activityFeed: Page<Activity> } = await gql(
+      `query($a:String){activityFeed(first:100,after:$a,types:[WATCHLIST]){nodes{... on ActivityWatchlist{date userV2{username} metadataItem{id}}}pageInfo{hasNextPage endCursor}}}`,
+      { a: after },
+    );
+    const { nodes, pageInfo } = data.activityFeed;
+    for (const n of nodes) {
+      if (n.date && n.userV2 && n.metadataItem) {
+        out.push({ username: n.userV2.username, itemId: n.metadataItem.id, date: n.date });
+      }
+    }
+    if (!pageInfo.hasNextPage) break;
+    after = pageInfo.endCursor;
+  }
+  return out;
 }
 
 export async function fetchDiscoverMeta(itemId: string) {

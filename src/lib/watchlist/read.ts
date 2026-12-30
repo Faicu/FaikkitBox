@@ -77,6 +77,7 @@ export function readWishlist(): WishlistResult {
       name: r.name,
       state: watchState(r.media_type, r.seen, r.episode_count),
       episodesSeen: r.seen,
+      addedAt: r.added_at,
     };
     item.wanters.push(wanter);
   }
