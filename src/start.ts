@@ -1,4 +1,4 @@
-import { createStart, createMiddleware } from "@tanstack/react-start";
+import { createCsrfMiddleware, createStart, createMiddleware } from "@tanstack/react-start";
 
 import { renderErrorPage } from "./lib/errors/error-page";
 import { logError } from "./lib/errors/error-log";
@@ -20,6 +20,15 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
   }
 });
 
+// Server function-urile acceptă doar cereri din propria pagină. Cu un start.ts
+// propriu, TanStack nu mai pune protecția implicită. `origin` compară doar
+// host-ul (pentru browserele fără Sec-Fetch-Site): prin tunel, cererea ajunge
+// pe http, iar pagina e pe https.
+const csrfMiddleware = createCsrfMiddleware({
+  filter: (ctx) => ctx.handlerType === "serverFn",
+  origin: (origin, { request }) => URL.parse(origin)?.host === request.headers.get("host"),
+});
+
 export const startInstance = createStart(() => ({
-  requestMiddleware: [errorMiddleware],
+  requestMiddleware: [errorMiddleware, csrfMiddleware],
 }));

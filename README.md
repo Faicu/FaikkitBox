@@ -294,6 +294,7 @@ Nu intră în captare: avertismentele proprii Node (`ExperimentalWarning`), cere
 ## Securitate
 
 - **Toate server function-urile cer autentificare**, cu două excepții intenționate: `getAdminStatus` (clientul trebuie să afle că _nu_ e logat) și `getVapidPublicKey`. Garda e prima instrucțiune din handler.
+- **Protecție CSRF** pe server functions (`src/start.ts`): trec doar cererile din propria pagină (`Sec-Fetch-Site: same-origin`, altfel `Origin`/`Referer` cu același host); restul primesc 403.
 - **Sesiunile se validează în DB la fiecare cerere** — `liveAccount()` verifică că rândul din `users` există, e `approved` și are aceeași `session_version`, apoi citește rolul de acolo. Cookie-ul e semnat și ține 7 zile; fără verificare, revocarea sau retrogradarea n-ar avea efect până la expirare.
 - **Headere de securitate** pe toate răspunsurile (`SECURITY_HEADERS` în `vite.config.ts`): `X-Frame-Options: DENY` + `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS. **CSP aplicat** din 23 sept. 2026; `'unsafe-inline'` rămâne pentru script și stiluri (SSR-ul le injectează inline). O sursă externă nouă folosită în browser trebuie adăugată în `CSP`, altfel e blocată.
 - **IP-ul real al vizitatorului** (`getClientIp`, `src/lib/client-ip.server.ts`) — prin Cloudflare Tunnel toate cererile vin de la container, deci se citește `CF-Connecting-IP`, crezut doar când cererea vine din rețeaua Docker a tunelului (172.20.0.0/16). Folosit la rate limiting, istoricul login-urilor și erori.
