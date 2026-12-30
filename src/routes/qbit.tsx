@@ -395,7 +395,10 @@ function QbitPage() {
                           </span>
                           {/* Doar ce se mișcă: cu zerouri n-ar încăpea între celelalte valori. */}
                           {(isDownloading || t.dlspeed > 0 || t.upspeed > 0) && (
-                            <span className="flex items-center gap-1.5">
+                            /* La descărcare (două viteze + timpul) nu încape la mijloc. */
+                            <span
+                              className={`flex items-center gap-1.5 ${isDownloading ? "order-last w-full justify-end" : ""}`}
+                            >
                               {t.dlspeed > 0 && (
                                 <span className="text-sky-400 font-semibold drop-shadow-[0_0_6px_oklch(0.72_0.19_240/0.7)]">
                                   ↓ {formatSpeed(t.dlspeed)}
@@ -409,7 +412,7 @@ function QbitPage() {
                               {isDownloading && <span>{formatEta(t.eta)}</span>}
                             </span>
                           )}
-                          <span className="ml-auto">{uploadSummary(t)}</span>
+                          <span>{uploadSummary(t)}</span>
                         </div>
                       </div>
                     );
