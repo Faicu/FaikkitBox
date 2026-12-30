@@ -252,22 +252,6 @@ export const WATCHER_TASKS: WatcherTask[] = [
   },
 
   // -------------------------------------------------------------------------
-  // Totalul urcat, pentru „ultimele 24h” din pagina qBit
-  // (qbit-upload-history.server.ts).
-  {
-    id: "qbit-upload",
-    label: "Upload qBittorrent",
-    delayMs: 30 * SEC,
-    everyMs: 10 * MIN,
-    controllable: true,
-    async run() {
-      const { sampleQbitUpload } = await import("../services/qbit-upload-sample");
-      await sampleQbitUpload();
-      return null;
-    },
-  },
-
-  // -------------------------------------------------------------------------
   // Încărcările în Immich, în jurnal (immich-uploads.ts): apar la cel mult
   // ~4 minute după ce se termină. Prima, la un minut — Immich pornește lent.
   {

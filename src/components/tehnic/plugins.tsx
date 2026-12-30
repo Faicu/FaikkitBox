@@ -5,7 +5,6 @@ import {
   Download,
   DatabaseBackup,
   Upload,
-  ArrowUp,
   Wrench,
   ArrowUpCircle,
   Tv,
@@ -104,14 +103,6 @@ export const WATCHER_TASK_INFO: Record<string, WatcherTaskInfo> = {
       "Pornirea urmăririi unui serial îl verifică imediat, nu la următorul ciclu de 10 minute.",
     ],
     icon: <Tv className="h-3.5 w-3.5 text-blue-400" />,
-  },
-  "qbit-upload": {
-    summary: "Totalul urcat de qBittorrent, pentru „ultimele 24h” din pagina qBit.",
-    points: [
-      "qBittorrent dă doar totalul dintotdeauna și pe cel de la pornire, așa că totalul se notează la 10 minute, iar cifra pe 24h e diferența față de acum o zi (cu o precizie de câteva minute). Ștergerea unui torrent sau repornirea qBittorrent n-o strică.",
-      "Cât istoricul e mai scurt de o zi (prima pornire, o pauză lungă), pagina arată de la ce oră numără. Se păstrează ultimele 25 de ore.",
-    ],
-    icon: <ArrowUp className="h-3.5 w-3.5 text-emerald-400" />,
   },
   "immich-uploads": {
     summary: "Pozele și clipurile încărcate în Immich, trecute în jurnal.",

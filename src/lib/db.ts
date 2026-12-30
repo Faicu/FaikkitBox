@@ -396,13 +396,6 @@ export function getDb(): DatabaseSync {
       load REAL
     );
 
-    -- Totalul urcat de qBittorrent, la 10 min, ultimele 25h
-    -- (services/qbit-upload-history.server.ts). ts în ms.
-    CREATE TABLE IF NOT EXISTS qbit_upload_samples (
-      ts INTEGER PRIMARY KEY,
-      total INTEGER NOT NULL
-    );
-
     -- HDR-ul unui dispozitiv Plex (clientIdentifier): modelul, ultima redare
     -- directă a unui fișier HDR și confirmarea manuală (1/0/NULL).
     CREATE TABLE IF NOT EXISTS device_hdr (
