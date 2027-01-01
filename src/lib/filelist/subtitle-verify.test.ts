@@ -5,6 +5,7 @@ import {
   audioShift,
   isConfidentSync,
   isWellSynced,
+  isWorthReplacing,
   measureSync,
   parseSrtTiming,
   dialogueOnly,
@@ -254,6 +255,25 @@ describe("isConfidentSync", () => {
     expect(isConfidentSync({ score: 0.47, offset: 0 }, other)).toBe(false);
     expect(isConfidentSync({ score: 0.47, offset: 8 }, exact)).toBe(false);
     expect(isConfidentSync({ score: 0.9, offset: 2 }, exact)).toBe(false);
+  });
+});
+
+describe("isWorthReplacing", () => {
+  const match = { matchedCriteria: 3, maxCriteria: 5 };
+  const current = { score: 0.85, offset: 2 };
+
+  it("variantă curată cu scor mai mic decât cea decalată: o înlocuiește", () => {
+    expect(isWorthReplacing({ score: 0.8, offset: 0 }, match, current)).toBe(true);
+  });
+
+  it("corecție pe bucăți cu scor mai mic: nu", () => {
+    const pieces = { ratio: 1, shift: -0.5, cuts: [{ at: 1000, shift: 3 }] };
+    expect(isWorthReplacing({ score: 0.8, offset: 0, retime: pieces }, match, current)).toBe(false);
+    expect(isWorthReplacing({ score: 0.9, offset: 0, retime: pieces }, match, current)).toBe(true);
+  });
+
+  it("cu decalaj rămas: nu", () => {
+    expect(isWorthReplacing({ score: 0.9, offset: 2 }, match, current)).toBe(false);
   });
 });
 

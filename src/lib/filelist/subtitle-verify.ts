@@ -618,6 +618,20 @@ export function isConfidentSync(
   return isWellSynced(sync) || (exactRelease && !hasSyncDefect(sync));
 }
 
+// Poate înlocui o subtitrare aproximativă? Scorurile unor traduceri diferite
+// nu se compară, în afară de corecția pe bucăți, care poate lăsa salturi (The
+// Rookie S08E04: 0,79 pe bucăți înlocuise 0,80).
+export function isWorthReplacing(
+  sync: SyncMeasure,
+  match: { matchedCriteria: number; maxCriteria: number },
+  current: SyncMeasure | null,
+): boolean {
+  return (
+    isConfidentSync(sync, match) &&
+    (!sync.retime?.cuts?.length || sync.score >= (current?.score ?? 0))
+  );
+}
+
 // Sub diferența asta, corelațiile sunt egale — aceeași traducere pentru mai
 // multe release-uri diferă doar la decalaj.
 const SAME_SCORE_EPSILON = 0.02;

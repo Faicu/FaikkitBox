@@ -118,6 +118,13 @@ describe("starea subtitrării", () => {
     expect(r.has_romanian_subtitle).toBe(1);
     expect(r.subtitle_approximate).toBe(1);
     expect(r.subtitle_detail).toBe("nu e sincronizată");
+    // A doua verificare, cu același defect, păstrează marcajul.
+    media.updateMediaSubtitleStatus("h1", {
+      outcome: "approximate_kept",
+      detail: "rămâne",
+      files: [file({ outcome: "approximate_kept", syncGood: false })],
+    });
+    expect(row().subtitle_approximate).toBe(1);
   });
 
   it("aproximativa păstrată nu schimbă nimic din stare", () => {

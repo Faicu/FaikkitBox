@@ -29,6 +29,7 @@ import {
   isBetterSync,
   isConfidentSync,
   isWellSynced,
+  isWorthReplacing,
   describeRetime,
   describeSync,
   hasSyncDefect,
@@ -449,22 +450,21 @@ export async function processMediaFile(
       break;
     }
     compared++;
+    // La înlocuire, una nepotrivită nu devine aleasă și nu oprește căutarea.
+    if (upgrading && !isWorthReplacing(check.sync, candidate, upgrading.sync)) continue;
     if (isBetterSync(check.sync, best?.sync ?? null))
       best = { candidate, fetched, sync: check.sync };
     if (isWellSynced(check.sync)) break;
   }
 
   if (upgrading) {
-    // Mai bună = sigură după sincronizare și cu scor nu mai mic decât al celei
-    // existente (The Rookie S08E04: 0,79 cu salturi înlocuise 0,80), sau, fără
-    // măsurătoare, cu release identic.
-    const current = upgrading.sync?.score ?? 0;
+    // Cele măsurate au trecut deja de isWorthReplacing; fără măsurătoare,
+    // doar release identic.
     const better =
       best &&
-      (best.sync
-        ? isConfidentSync(best.sync, best.candidate) && best.sync.score >= current
-        : best.candidate.maxCriteria > 0 &&
-          best.candidate.matchedCriteria === best.candidate.maxCriteria);
+      (best.sync != null ||
+        (best.candidate.maxCriteria > 0 &&
+          best.candidate.matchedCriteria === best.candidate.maxCriteria));
     if (!best || !better) return keepExisting("nicio variantă mai bună");
   }
   if (!best) {
