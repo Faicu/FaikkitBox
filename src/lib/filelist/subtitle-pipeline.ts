@@ -450,12 +450,14 @@ export async function processMediaFile(
   }
 
   if (upgrading) {
-    // Mai bună = sigură după sincronizare, sau, fără măsurătoare, cu release
-    // identic.
+    // Mai bună = sigură după sincronizare și cu scor nu mai mic decât al celei
+    // existente (The Rookie S08E04: 0,79 cu salturi înlocuise 0,80), sau, fără
+    // măsurătoare, cu release identic.
+    const current = upgrading.sync?.score ?? 0;
     const better =
       best &&
       (best.sync
-        ? isConfidentSync(best.sync, best.candidate)
+        ? isConfidentSync(best.sync, best.candidate) && best.sync.score >= current
         : best.candidate.maxCriteria > 0 &&
           best.candidate.matchedCriteria === best.candidate.maxCriteria);
     if (!best || !better) return keepExisting("nicio variantă mai bună");
