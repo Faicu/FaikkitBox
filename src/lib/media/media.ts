@@ -1,6 +1,7 @@
 // Sursă unică pentru datele unui titlu (schema `media` în db.ts), populată de
 // căile de descărcare — vezi upsertMediaEntry.
 
+import { compactEpisodeList } from "./title-label";
 import { sqliteUtcMs } from "../format";
 import { getDb } from "../db";
 import { detectTorrentQuality, versionQuality } from "./torrent-quality";
@@ -939,12 +940,11 @@ async function replaceWithPack(
   packHash: string,
   old: ReplaceableEpisode,
   link: PlexItemLink,
-): Promise<string> {
+): Promise<{ label: string; due: boolean; after: string }> {
   const { torrentDisplay } = await import("./torrent-display");
   const label = torrentDisplay(old.torrent_hash)?.label ?? old.torrent_name ?? "episod";
   const after = queueReplacedTorrent(old.torrent_hash, label, pack.parent_id);
-  const when =
-    sqliteUtcMs(after) <= Date.now() ? "se șterge acum" : `se șterge la ${formatDeleteTime(after)}`;
+  const due = sqliteUtcMs(after) <= Date.now();
   const sub = episodeSubtitleState(pack, pack.season!, old.episode);
   getDb()
     .prepare(
@@ -983,7 +983,20 @@ async function replaceWithPack(
       sub.report,
       old.id,
     );
-  return `${label} (${when})`;
+  return { label, due, after };
+}
+
+function replacedMessage(replaced: Array<{ label: string; due: boolean; after: string }>): string {
+  const list = compactEpisodeList(
+    replaced.map(({ label, due, after }) => ({
+      label,
+      note: (n) =>
+        `${n > 1 ? "se șterg" : "se șterge"} ${due ? "acum" : `la ${formatDeleteTime(after)}`}`,
+    })),
+  );
+  // Doar cu un termen de așteptare are sens „mai devreme”.
+  const early = replaced.some((r) => !r.due) ? "; pe loc dacă nu mai sunt pe tracker" : "";
+  return `Înlocuite de pachetul de sezon: ${list}${early}`;
 }
 
 // Câte episoade difuzate are sezonul, după TMDB — reperul pentru „Plex a
@@ -1105,7 +1118,7 @@ export async function resolveSeasonPackPlexLinks(torrentHash: string): Promise<b
   );
 
   let inserted = 0;
-  const replaced: string[] = [];
+  const replaced: Array<Awaited<ReturnType<typeof replaceWithPack>>> = [];
   for (const { season, episodeNum, link } of found) {
     const existing = (findExisting.get(row.parent_id, season, episodeNum, row.id) ??
       findByRatingKey.get(link.ratingKey)) as
@@ -1177,7 +1190,7 @@ export async function resolveSeasonPackPlexLinks(torrentHash: string): Promise<b
     const { logActivity } = await import("../activity-log");
     await logActivity(
       "title_delete",
-      `Înlocuite de pachetul de sezon: ${replaced.join(", ")}; pe loc dacă nu mai sunt pe tracker`,
+      replacedMessage(replaced),
       { torrentHash, action: "replaced" },
       // Automat: nimeni n-a confirmat, deci anunțăm.
       row.added_via === "auto" ? { title: "♻️ Episoade înlocuite", url: "/biblioteca" } : undefined,

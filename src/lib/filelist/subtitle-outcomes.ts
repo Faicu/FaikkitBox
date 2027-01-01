@@ -145,8 +145,17 @@ export function shortLabelFor(
     matchedCriteria?: number | null;
     maxCriteria?: number | null;
     sync?: SubtitleSync | null;
+    files?: Array<{ outcome: SubtitleOutcome }>;
   },
 ): string {
+  // „Subtitrare corectă” ar fi fals când niciun episod nu are nevoie de una.
+  if (
+    outcome === "season_already_ok" &&
+    info?.files?.length &&
+    info.files.every((f) => f.outcome === "audio_already_romanian")
+  ) {
+    return "audio în română, nu e nevoie de subtitrare";
+  }
   const isDownload = outcome === "downloaded" || outcome === "downloaded_approximate";
   if (!isDownload) return SHORT_LABELS[outcome];
 

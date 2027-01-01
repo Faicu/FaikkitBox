@@ -211,8 +211,16 @@ async function deleteReplacedTorrents(
   }
   if (removed.length === 0) return;
   const { logActivity } = await import("../activity-log");
-  const names = removed.map((r) => r.label + (r.early ? " (nu mai era pe tracker)" : ""));
-  await logActivity("title_delete", `Șterse, înlocuite de pachetul de sezon: ${names.join(", ")}`, {
+  const { compactEpisodeList } = await import("../media/title-label");
+  const names = compactEpisodeList(
+    removed.map((r) => ({
+      label: r.label,
+      note: r.early
+        ? (n) => (n > 1 ? "nu mai erau pe tracker" : "nu mai era pe tracker")
+        : undefined,
+    })),
+  );
+  await logActivity("title_delete", `Șterse, înlocuite de pachetul de sezon: ${names}`, {
     action: "deleted_replaced",
   });
 }

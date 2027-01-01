@@ -98,3 +98,37 @@ export function secondaryTitle(
   const pick = original && !isLatinTitle(original) ? english || original : original || english;
   return pick && pick !== main ? pick : null;
 }
+
+// „Serial — S03E01–E10” în loc de numele repetat la fiecare episod. Intrările
+// cu note diferite (termene) rămân pe grupuri separate; ce nu e episod, ca atare.
+export function compactEpisodeList(
+  items: Array<{ label: string; note?: (count: number) => string }>,
+): string {
+  const groups = new Map<
+    string,
+    { base: string; note?: (count: number) => string; episodes: number[] }
+  >();
+  for (const { label, note } of items) {
+    const m = label.match(/^(.* — S\d{2})E(\d{2,})$/);
+    const base = m ? m[1] : label;
+    const key = `${base}|${note?.(2) ?? ""}`;
+    const group = groups.get(key) ?? { base, note, episodes: [] };
+    if (m) group.episodes.push(Number(m[2]));
+    groups.set(key, group);
+  }
+  return [...groups.values()]
+    .map(({ base, note, episodes }) => {
+      const ranges: Array<[number, number]> = [];
+      for (const n of episodes.sort((a, b) => a - b)) {
+        const last = ranges.at(-1);
+        if (last && n <= last[1] + 1) last[1] = n;
+        else ranges.push([n, n]);
+      }
+      const eps = ranges
+        .map(([a, b]) => (a === b ? `E${pad(a)}` : `E${pad(a)}–E${pad(b)}`))
+        .join(", ");
+      const suffix = note?.(episodes.length || 1);
+      return `${base}${eps}${suffix ? ` (${suffix})` : ""}`;
+    })
+    .join(", ");
+}

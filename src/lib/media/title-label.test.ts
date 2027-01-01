@@ -7,6 +7,7 @@ import {
   mediaLabel,
   secondaryTitle,
   watchLabel,
+  compactEpisodeList,
 } from "./title-label";
 
 describe("mediaLabel", () => {
@@ -67,5 +68,23 @@ describe("watchLabel / episodeLine", () => {
     expect(clipKindOf("clip", "trailer")).toBe("trailer");
     expect(clipKindOf("clip", "behindTheScenes")).toBe("extra");
     expect(clipKindOf("movie", undefined)).toBeNull();
+  });
+});
+
+describe("compactEpisodeList", () => {
+  it("strânge episoadele consecutive și pune nota o dată", () => {
+    const note = (n: number) => (n > 1 ? "se șterg acum" : "se șterge acum");
+    const items = [2, 1, 3, 5].map((e) => ({ label: `Serial — S03E0${e}`, note }));
+    expect(compactEpisodeList(items)).toBe("Serial — S03E01–E03, E05 (se șterg acum)");
+  });
+
+  it("note diferite și etichete fără episod rămân separate", () => {
+    expect(
+      compactEpisodeList([
+        { label: "Serial — S01E01" },
+        { label: "Serial — S01E02", note: () => "mâine" },
+        { label: "episod" },
+      ]),
+    ).toBe("Serial — S01E01, Serial — S01E02 (mâine), episod");
   });
 });

@@ -540,6 +540,7 @@ export async function logSubtitleRun(
           matchedCriteria: items[0].matchedCriteria,
           maxCriteria: items[0].maxCriteria,
           sync: items[0].sync,
+          files: items[0].files,
         })}`
       : `Backfill subtitrări: ${items.length} verificate — ${corrected} corectate, ${ok} deja ok, ${rest} sărite/eșuate`;
 

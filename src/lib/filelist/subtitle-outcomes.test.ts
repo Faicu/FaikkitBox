@@ -59,3 +59,16 @@ describe("etichete comune", () => {
     expect(subtitleOutcomeTone("no_subtitle_found")).toBe("bad");
   });
 });
+
+describe("shortLabelFor la sezon fără nevoie de subtitrare", () => {
+  const ro = { outcome: "audio_already_romanian" as const };
+
+  it("spune de audio doar când toate episoadele sunt în română", () => {
+    expect(shortLabelFor("season_already_ok", { files: [ro, ro] })).toBe(
+      "audio în română, nu e nevoie de subtitrare",
+    );
+    expect(shortLabelFor("season_already_ok", { files: [ro, { outcome: "srt_already_ok" }] })).toBe(
+      "toate episoadele au deja subtitrare corectă",
+    );
+  });
+});
