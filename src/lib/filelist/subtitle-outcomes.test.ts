@@ -51,7 +51,7 @@ describe("etichete comune", () => {
 
   it("aproximativa păstrată nu mai apare drept „.srt corect”", () => {
     expect(subtitleHeadline("approximate_kept")).toBe(
-      "Subtitrarea aproximativă rămâne — nicio variantă mai bună",
+      "Subtitrarea aproximativă rămâne — verifică sincronizarea",
     );
     expect(subtitleOutcomeTone("approximate_kept")).toBe("warn");
     expect(subtitleOutcomeTone("retimed_srt")).toBe("good");

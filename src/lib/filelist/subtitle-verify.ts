@@ -164,6 +164,9 @@ const FRAME_RATE_RATIOS: Array<{ ratio: number; label: string }> = [
 ];
 // Cu cât trebuie să crească corelația ca o altă viteză să fie luată în seamă.
 const RATIO_MIN_GAIN = 0.1;
+// Câștigul acceptat când nimic altceva nu ține pe tot filmul (The Rookie S08E01:
+// alunecare de ~2,8 s, dar doar +0,09) — atunci decide verificarea pe bucăți.
+const RATIO_FALLBACK_MIN_GAIN = 0.05;
 // Verificarea corecției pe bucăți de film: fiecare trebuie să rămână fără
 // decalaj. Un alt montaj nu are un decalaj constant — fără verificare, o
 // deplasare l-ar fi făcut să pară sincronizat.
@@ -306,11 +309,12 @@ export function measureSync(
     ...plain,
     ratio: 1,
   };
-  for (const { ratio, label } of FRAME_RATE_RATIOS) {
-    const m = speechCorrelation(retimeIntervals(candidate, { ratio, shift: 0 }), reference);
-    if (m.score >= plain.score + RATIO_MIN_GAIN && m.score > best.score)
-      best = { ...m, ratio, label };
-  }
+  const speeds = FRAME_RATE_RATIOS.map(({ ratio, label }) => ({
+    ...speechCorrelation(retimeIntervals(candidate, { ratio, shift: 0 }), reference),
+    ratio,
+    label,
+  })).sort((a, b) => b.score - a.score);
+  if (speeds[0].score >= plain.score + RATIO_MIN_GAIN) best = speeds[0];
   const single: Retime = { ratio: best.ratio, shift: best.offset };
   const identity = best.ratio === 1 && Math.abs(best.offset) <= GOOD_SYNC_MAX_OFFSET_S;
   if (retimeHoldsEverywhere(candidate, reference, identity ? { ratio: 1, shift: 0 } : single)) {
@@ -327,7 +331,15 @@ export function measureSync(
     )
       return { score: after.score, offset: 0, retime: { ...pieces, label: best.label } };
   }
-  return plain;
+
+  for (const m of speeds) {
+    if (m.score < plain.score + RATIO_FALLBACK_MIN_GAIN) break;
+    const retime: Retime = { ratio: m.ratio, shift: m.offset };
+    if (retimeHoldsEverywhere(candidate, reference, retime))
+      return { score: m.score, offset: 0, retime: { ...retime, label: m.label } };
+  }
+  // Decalaj care se schimbă pe parcurs și nu se poate corecta.
+  return { ...plain, unsteady: true };
 }
 
 // Aplică corecția pe un SRT, păstrând restul textului neatins.
@@ -580,10 +592,18 @@ export interface SyncMeasure {
   offset: number;
   // Corecția de aplicat la scriere; lipsește când nu e nevoie.
   retime?: Retime & { label?: string };
+  // Pe bucăți de film decalajul diferă, fără o corecție care să țină.
+  unsteady?: boolean;
 }
 
 export function isWellSynced(sync: SyncMeasure): boolean {
-  return sync.score >= GOOD_SYNC_SCORE && Math.abs(sync.offset) <= GOOD_SYNC_MAX_OFFSET_S;
+  return sync.score >= GOOD_SYNC_SCORE && !hasSyncDefect(sync);
+}
+
+// Un defect de timp sigur: decalaj rămas sau variabil. Scorul mic singur nu e
+// (traducătorul poate uni replicile).
+export function hasSyncDefect(sync: SyncMeasure): boolean {
+  return !!sync.unsteady || Math.abs(sync.offset) > GOOD_SYNC_MAX_OFFSET_S;
 }
 
 // Potrivire sigură pentru o variantă trecută de verificare: bine sincronizată,
@@ -595,7 +615,7 @@ export function isConfidentSync(
   match: { matchedCriteria: number; maxCriteria: number },
 ): boolean {
   const exactRelease = match.maxCriteria > 0 && match.matchedCriteria === match.maxCriteria;
-  return isWellSynced(sync) || (exactRelease && Math.abs(sync.offset) <= GOOD_SYNC_MAX_OFFSET_S);
+  return isWellSynced(sync) || (exactRelease && !hasSyncDefect(sync));
 }
 
 // Sub diferența asta, corelațiile sunt egale — aceeași traducere pentru mai
@@ -609,6 +629,7 @@ export function isBetterSync(candidate: SyncMeasure, best: SyncMeasure | null): 
   if (!best) return true;
   if (Math.abs(candidate.score - best.score) < SAME_SCORE_EPSILON) {
     // Apoi cea care nu trebuie corectată.
+    if (!candidate.unsteady !== !best.unsteady) return !candidate.unsteady;
     if (Math.abs(candidate.offset) === Math.abs(best.offset))
       return !candidate.retime && !!best.retime;
     return Math.abs(candidate.offset) < Math.abs(best.offset);
@@ -687,7 +708,9 @@ export type SubtitleVerifier = ReturnType<typeof createSubtitleVerifier>;
 export function describeSync(sync: SyncMeasure): string {
   const offset =
     Math.abs(sync.offset) <= GOOD_SYNC_MAX_OFFSET_S
-      ? "fără decalaj"
+      ? sync.unsteady
+        ? "decalaj variabil pe parcurs"
+        : "fără decalaj"
       : `decalaj ~${num(Math.abs(sync.offset), 1)} s`;
   return `sincronizare măsurată: corelație ${num(sync.score)}, ${offset}${sync.retime ? `, ${describeRetime(sync.retime)}` : ""}`;
 }

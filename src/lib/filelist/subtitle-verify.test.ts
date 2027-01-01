@@ -4,6 +4,7 @@ import {
   isBetterSync,
   audioShift,
   isConfidentSync,
+  isWellSynced,
   measureSync,
   parseSrtTiming,
   dialogueOnly,
@@ -68,6 +69,24 @@ describe("measureSync", () => {
     expect(m.score).toBeGreaterThan(0.8);
   });
 
+  it("alunecare cu câștig sub 0,1 (The Rookie S08E01): o corectează dacă ține peste tot", () => {
+    // Traducere cu timpi mult diferiți de referință: scor mic, câștig mic.
+    const long = episode(7, 500).map((s): [number, number] => [s, s + 2.5]);
+    let q = 7;
+    const drifting = long.map(([a, b]): [number, number] => {
+      q = (q * 48271) % 2147483647;
+      const j = (q / 2147483647 - 0.5) * 4;
+      return [a * 1.001 + 0.4 + j, b * 1.001 + 0.4 + j];
+    });
+    const gain =
+      speechCorrelation(
+        drifting.map(([a, b]): [number, number] => [(a * 1000) / 1001, (b * 1000) / 1001]),
+        long,
+      ).score - speechCorrelation(drifting, long).score;
+    expect(gain).toBeLessThan(0.1);
+    expect(measureSync(drifting, long).retime?.ratio).toBeCloseTo(1000 / 1001, 6);
+  });
+
   it("decalaj constant: deplasează", () => {
     const m = measureSync(
       shifted(film, (t) => t + 3.5),
@@ -100,6 +119,8 @@ describe("measureSync", () => {
       film,
     );
     expect(m.retime).toBeUndefined();
+    expect(m.unsteady).toBe(true);
+    expect(isWellSynced(m)).toBe(false);
   });
 
   it("decalaj de peste un minut (Amazon cu intro, The Shield): îl găsește", () => {
@@ -222,6 +243,11 @@ describe("isConfidentSync", () => {
   it("release identic, fără decalaj: sigură și sub pragul de corelație (Euphoria S01)", () => {
     expect(isConfidentSync({ score: 0.47, offset: 0 }, exact)).toBe(true);
     expect(isConfidentSync({ score: 0.54, offset: -0.5 }, exact)).toBe(true);
+  });
+
+  it("decalaj variabil: nesigură chiar cu release identic și scor mare", () => {
+    expect(isWellSynced({ score: 0.9, offset: 0, unsteady: true })).toBe(false);
+    expect(isConfidentSync({ score: 0.9, offset: 0, unsteady: true }, exact)).toBe(false);
   });
 
   it("sub prag rămâne aproximativă cu alt release sau cu decalaj", () => {

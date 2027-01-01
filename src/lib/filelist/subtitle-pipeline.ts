@@ -31,6 +31,7 @@ import {
   isWellSynced,
   describeRetime,
   describeSync,
+  hasSyncDefect,
   retimeLabel,
   retimeSrt,
   type Retime,
@@ -195,27 +196,36 @@ export async function processMediaFile(
         const occupant = read.find((r) => r.file.name === targetSrtRelPath);
         if (occupant) await clearNonRomanian(occupant);
       }
-      // Cu timpii decalați (The Originals S01E18, playWEB): originalul nu se
-      // atinge — e al torrentului, seed-ul ar suferi. Rămâne în torrent ca
+      // Cu timpii decalați (The Originals S01E18, playWEB) sau altă codare
+      // (Searching: un recheck anula conversia pe loc): originalul nu se atinge
+      // — e al torrentului, seed-ul ar suferi. Rămâne în torrent ca
       // „.ro.srt.original” (ignorat de Plex), iar lângă el scriem copia
       // corectată, a aplicației, ca orice subtitrare descărcată.
       const romanianBuf = read.find((r) => r.file === romanian)?.buf;
-      const romanianText = romanianBuf ? decodeToUtf8Text(romanianBuf).text : null;
+      const decoded = romanianBuf ? decodeToUtf8Text(romanianBuf) : null;
+      const romanianText = decoded?.text ?? null;
       const check = romanianText != null ? await verify(romanianText) : null;
       const syncRetime =
         check && !check.reason && check.sync?.retime && isWellSynced(check.sync)
           ? check.sync.retime
           : null;
       const retime = syncRetime ?? (check && !check.reason ? check.audioRetime : undefined);
-      if (romanianText != null && retime) {
+      if (romanianText != null && (retime || decoded?.wasConverted)) {
         const originalRelPath = `${targetSrtRelPath}${TRACKED_ORIGINAL_SUFFIX}`;
         if (await moveTrackedSrt(romanian.name, originalRelPath, trackedCtx)) {
           try {
             await writeFileWithRetry(
               join(savePath, targetSrtRelPath),
-              retimeSrt(romanianText, retime),
+              retime ? retimeSrt(romanianText, retime) : romanianText,
             );
-            console.log(`[subtitles] .srt din torrent resincronizat, copie → ${targetSrtRelPath}`);
+            console.log(`[subtitles] .srt din torrent corectat, copie → ${targetSrtRelPath}`);
+            if (!retime) {
+              return {
+                outcome: "reencoded_srt",
+                detail: `subtitrarea din torrent a fost convertită la UTF-8; originalul rămâne în torrent ca „${basename(originalRelPath)}”, seed-ul nu e afectat`,
+                path: targetSrtRelPath,
+              };
+            }
             const how = syncRetime
               ? describeSync(check!.sync!)
               : `după pista audio: ${describeRetime(retime)}`;
@@ -237,7 +247,7 @@ export async function processMediaFile(
           } catch (e) {
             // Originalul e deja deoparte: îl punem la loc, pe numele lui, ca
             // pasul următor (redenumirea obișnuită) să-l găsească.
-            console.warn(`[subtitles] scrierea copiei resincronizate a eșuat:`, e);
+            console.warn(`[subtitles] scrierea copiei corectate a eșuat:`, e);
             await moveTrackedSrt(originalRelPath, romanian.name, trackedCtx);
           }
         }
@@ -336,7 +346,13 @@ export async function processMediaFile(
       // Deja bine sincronizată — nimic de îmbunătățit.
       if (!upgradeApproximate || (check?.sync && isWellSynced(check.sync))) {
         const { outcome, detail } = await handleSidecarSrt(sidecarAbsPath);
-        return { outcome, detail };
+        const sync = check?.sync;
+        if (!sync || !hasSyncDefect(sync)) return { outcome, detail };
+        return {
+          outcome: "approximate_kept",
+          detail: `subtitrarea existentă nu e sincronizată și nu poate fi corectată automat (${describeSync(sync)})`,
+          sync: { score: sync.score, offset: sync.offset, good: false },
+        };
       }
       upgrading = { sync: check?.sync ?? null };
     } else {

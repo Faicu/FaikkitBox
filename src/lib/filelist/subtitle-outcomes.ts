@@ -59,7 +59,7 @@ export const SHORT_LABELS: Record<SubtitleOutcome, string> = {
   retimed_srt: "subtitrare resincronizată (timpi corectați)",
   downloaded: "subtitrare descărcată automat",
   downloaded_approximate: "subtitrare aproximativă descărcată — verifică sincronizarea",
-  approximate_kept: "subtitrarea aproximativă rămâne — nicio variantă mai bună",
+  approximate_kept: "subtitrarea aproximativă rămâne — verifică sincronizarea",
   multiple_srt_skipped: "mai multe .srt găsite, am sărit peste",
   season_pack_skipped: "pachet de episoade, am sărit peste",
   no_imdb: "fără subtitrare și fără IMDb id pentru căutare",

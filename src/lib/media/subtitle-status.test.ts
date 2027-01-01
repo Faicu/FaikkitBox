@@ -89,6 +89,37 @@ describe("starea subtitrării", () => {
     expect(JSON.parse(r.subtitle_report).file.outcome).toBe("retimed_srt");
   });
 
+  it("subtitrare existentă găsită nesincronizată: devine aproximativă, sursa rămâne", () => {
+    addApproximateMovie();
+    db.exec("UPDATE media SET subtitle_approximate = 0, subtitle_detail = 'ok' ");
+    media.updateMediaSubtitleStatus("h1", {
+      outcome: "approximate_kept",
+      detail: "nu e sincronizată",
+      files: [file({ outcome: "approximate_kept", syncGood: false })],
+    });
+    const r = row();
+    expect(r.subtitle_approximate).toBe(1);
+    expect(r.subtitle_source).toBe("subsro");
+    expect(r.subtitle_detail).toBe("nu e sincronizată");
+    expect(JSON.parse(r.subtitle_report).file.syncGood).toBe(false);
+  });
+
+  it("la fel pentru un rând vechi, fără sursă", () => {
+    addApproximateMovie();
+    db.exec(
+      "UPDATE media SET subtitle_approximate = 0, subtitle_source = NULL, subtitle_detail = NULL, subtitle_report = NULL",
+    );
+    media.updateMediaSubtitleStatus("h1", {
+      outcome: "approximate_kept",
+      detail: "nu e sincronizată",
+      files: [file({ outcome: "approximate_kept", syncGood: false })],
+    });
+    const r = row();
+    expect(r.has_romanian_subtitle).toBe(1);
+    expect(r.subtitle_approximate).toBe(1);
+    expect(r.subtitle_detail).toBe("nu e sincronizată");
+  });
+
   it("aproximativa păstrată nu schimbă nimic din stare", () => {
     addApproximateMovie();
     media.updateMediaSubtitleStatus("h1", {
