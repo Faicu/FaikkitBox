@@ -586,6 +586,12 @@ export async function checkSubtitleForTorrent(
   const { ensureRomanianSubtitle, logSubtitleRun } = await import("./subtitles");
   const plexType = row.isMovie ? "movie" : "show";
 
+  const { getDb } = await import("../db");
+  // Doar un fișier per torrent: pachetele de sezon nu au traduceri provizorii.
+  const provisional = !!getDb()
+    .prepare("SELECT 1 FROM media WHERE torrent_hash = ? AND subtitle_provisional = 1 LIMIT 1")
+    .get(row.torrentHash);
+
   const result = await ensureRomanianSubtitle({
     qbitUrl: url,
     qbitUser,
@@ -596,6 +602,7 @@ export async function checkSubtitleForTorrent(
     mediaType: plexType === "movie" ? "movie" : "tv",
     upgradeApproximate: opts.upgradeApproximate,
     approximateEpisodes: opts.approximateEpisodes,
+    provisional,
   });
 
   const { updateMediaSubtitleStatus, fillRetimedSources } = await import("../media/media");

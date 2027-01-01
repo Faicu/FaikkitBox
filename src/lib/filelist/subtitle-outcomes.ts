@@ -13,6 +13,7 @@ export type SubtitleOutcome =
   | "downloaded_approximate"
   // Subtitrarea aproximativă rămâne: nicio variantă sigur mai bună.
   | "approximate_kept"
+  | "provisional_kept"
   | "multiple_srt_skipped"
   | "season_pack_skipped"
   | "no_imdb"
@@ -40,6 +41,7 @@ export const OK_OUTCOMES: SubtitleOutcome[] = [
   "audio_already_romanian",
   "srt_already_ok",
   "approximate_kept",
+  "provisional_kept",
   "season_already_ok",
 ];
 
@@ -60,6 +62,7 @@ export const SHORT_LABELS: Record<SubtitleOutcome, string> = {
   downloaded: "subtitrare descărcată automat",
   downloaded_approximate: "subtitrare aproximativă descărcată — verifică sincronizarea",
   approximate_kept: "subtitrarea aproximativă rămâne — nicio variantă mai bună",
+  provisional_kept: "traducerea provizorie rămâne — n-a apărut alta",
   multiple_srt_skipped: "mai multe .srt găsite, am sărit peste",
   season_pack_skipped: "pachet de episoade, am sărit peste",
   no_imdb: "fără subtitrare și fără IMDb id pentru căutare",

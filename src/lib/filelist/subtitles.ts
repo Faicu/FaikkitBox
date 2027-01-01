@@ -96,6 +96,8 @@ interface EnsureRomanianSubtitleParams {
   // La un pachet: doar episoadele aproximative se reverifică — cele exacte nu
   // consumă din limita OpenSubtitles. Lipsă = toate.
   approximateEpisodes?: ReadonlySet<string>;
+  // Subtitrarea existentă e o traducere provizorie (doar un fișier).
+  provisional?: boolean;
 }
 
 // Rezultatul unei verificări — fără logare; logSubtitleRun scrie o singură
@@ -242,6 +244,7 @@ export async function ensureRomanianSubtitle(
     searchTargetName: torrentName,
     expectedEpisodeKey: episodeKey,
     upgradeApproximate: params.upgradeApproximate,
+    provisional: params.provisional,
     getOsCandidates: () =>
       episode
         ? searchEpisodeSubtitles(imdbId, episode.season, episode.episode, "ro")

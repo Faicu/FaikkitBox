@@ -249,3 +249,23 @@ export function pickRomanianSrt<T extends { name: string; size: number }>(
     .sort((a, b) => rank(a) - rank(b) || b.size - a.size);
   return ro[0] ?? null;
 }
+
+// Aceeași traducere, chiar dacă are alți timpi sau câteva replici corectate:
+// o traducere proprie urcată pe subs.ro nu trebuie să treacă drept alta.
+export function isSameTranslation(candidate: string, current: string): boolean {
+  const lines = (srt: string) =>
+    srt
+      .split(/\r?\n/)
+      .filter((l) => !l.includes("-->"))
+      .map((l) =>
+        l
+          .replace(/<[^>]*>|\{[^}]*\}/g, "")
+          .replace(/[^\p{L}]+/gu, "")
+          .toLowerCase(),
+      )
+      .filter(Boolean);
+  const own = new Set(lines(current));
+  const other = lines(candidate);
+  if (other.length === 0) return false;
+  return other.filter((l) => own.has(l)).length / other.length >= 0.8;
+}

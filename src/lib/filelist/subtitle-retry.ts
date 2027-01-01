@@ -4,6 +4,7 @@
 // peste una-trei zile. Așa că o dată pe zi, 14 zile, pentru torrentele fără
 // subtitrare română — și pentru cele cu una „aproximativă” (varianta exactă
 // apare des după una-două zile), înlocuită doar cu una sigur mai bună.
+// Cele „provizorii” se caută fără termen, până apare altă traducere.
 // Ceasul e `subtitle_checked_at`; jurnal și push doar când găsește ceva.
 // ---------------------------------------------------------------------------
 
@@ -19,6 +20,7 @@ interface DueTorrent {
   is_movie: number;
   // 1 dacă măcar un rând are o subtitrare aproximativă de înlocuit.
   approximate: number;
+  provisional: number;
 }
 
 // GROUP BY: un pachet are un rând per episod. Se reia cât măcar un episod e
@@ -28,14 +30,16 @@ export function listTorrentsDueForSubtitleRetry(): DueTorrent[] {
     .prepare(
       `SELECT torrent_hash, MIN(torrent_name) AS torrent_name, MIN(imdb_id) AS imdb_id,
               MAX(media_type = 'movie') AS is_movie,
-              MAX(subtitle_approximate) AS approximate
+              MAX(subtitle_approximate) AS approximate,
+              MAX(subtitle_provisional) AS provisional
          FROM media
         WHERE torrent_hash IS NOT NULL
           AND completed_at IS NOT NULL
-          AND completed_at >= datetime('now', ?)
+          AND (completed_at >= datetime('now', ?) OR subtitle_provisional = 1)
         GROUP BY torrent_hash
        HAVING ((MIN(has_romanian_subtitle) = 0 AND MAX(has_romanian_audio) = 0)
-               OR MAX(subtitle_approximate) = 1)
+               OR MAX(subtitle_approximate) = 1
+               OR MAX(subtitle_provisional) = 1)
           AND (MAX(subtitle_checked_at) IS NULL
                OR MAX(subtitle_checked_at) <= datetime('now', ?))`,
     )
@@ -98,9 +102,11 @@ export async function retryMissingSubtitles(): Promise<{
         // La un pachet se caută și episoade lipsă, și aproximative.
         const nothing = result.outcome.startsWith("season_")
           ? "nimic nou"
-          : t.approximate === 1
-            ? "nimic mai bun"
-            : "negăsit";
+          : t.provisional === 1
+            ? "rămâne traducerea provizorie"
+            : t.approximate === 1
+              ? "nimic mai bun"
+              : "negăsit";
         titles.push(`${label} (${nothing})`);
       } else {
         errors.push(`${label}: ${result.error}`);

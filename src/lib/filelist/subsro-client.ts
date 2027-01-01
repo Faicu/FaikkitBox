@@ -14,7 +14,7 @@ const execFileAsync = promisify(execFile);
 const API_BASE = "https://api.subs.ro/v1.0";
 
 // Traducători ignorați: „Ai” publică traduceri automate — userul nu le vrea.
-const IGNORED_TRANSLATORS = ["ai"];
+const IGNORED_TRANSLATORS = ["ai", "subtitle cat"];
 
 export interface SubsRoItem {
   id: number;
