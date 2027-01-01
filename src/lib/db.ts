@@ -171,8 +171,6 @@ export function getDb(): DatabaseSync {
       subtitle_checked_at TEXT,
       -- 1 = subtitrare „aproximativă”, reverificată zilnic 14 zile (subtitle-retry.ts).
       subtitle_approximate INTEGER NOT NULL DEFAULT 0,
-      -- 1 = traducere provizorie: căutată zilnic alta până apare una.
-      subtitle_provisional INTEGER NOT NULL DEFAULT 0,
       -- Raportul ultimei verificări de subtitrare pentru ACEST rând (JSON:
       -- varianta aleasă și cele respinse), pentru drawer-ul din Bibliotecă.
       subtitle_report TEXT,
@@ -575,11 +573,5 @@ function applyCleanups(database: DatabaseSync): void {
     database.exec("ALTER TABLE media ADD COLUMN watch_undated_checked_at TEXT");
     console.log("[db] Migrare v58: coloana media.watch_undated_checked_at");
     database.exec("PRAGMA user_version = 58");
-  }
-
-  if (version < 59) {
-    database.exec("ALTER TABLE media ADD COLUMN subtitle_provisional INTEGER NOT NULL DEFAULT 0");
-    console.log("[db] Migrare v59: coloana media.subtitle_provisional");
-    database.exec("PRAGMA user_version = 59");
   }
 }

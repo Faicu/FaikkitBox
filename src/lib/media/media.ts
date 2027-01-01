@@ -378,7 +378,6 @@ const HAS_ROMANIAN_OUTCOMES = new Set([
   "downloaded",
   "downloaded_approximate",
   "approximate_kept",
-  "provisional_kept",
   "season_corrected",
   "season_already_ok",
 ]);
@@ -553,8 +552,7 @@ function writeSubtitleStatus(
   const keepPrevious =
     outcome === "srt_already_ok" ||
     outcome === "season_already_ok" ||
-    outcome === "approximate_kept" ||
-    outcome === "provisional_kept";
+    outcome === "approximate_kept";
   const keep = keepPrevious ? 1 : 0;
   // Resincronizarea păstrează sursa (același fișier, alți timpi).
   const keepSource = keepPrevious || outcome === "retimed_srt" ? 1 : 0;
@@ -569,9 +567,7 @@ function writeSubtitleStatus(
       // Raport corupt: tratat ca măsurat.
     }
   }
-  const keepApproximate = outcome !== "provisional_kept" && (keep || unmeasured) ? 1 : 0;
-  // Marcajul „provizorie” cade doar când chiar a venit altceva în loc.
-  const replaced = ["downloaded", "already_embedded", "audio_already_romanian"].includes(outcome);
+  const keepApproximate = keep || unmeasured ? 1 : 0;
   getDb()
     .prepare(
       `UPDATE media SET has_romanian_subtitle = ?,
@@ -582,7 +578,6 @@ function writeSubtitleStatus(
                               THEN subtitle_report ELSE ? END,
        subtitle_approximate = CASE WHEN ? AND subtitle_source IS NOT NULL
                                    THEN subtitle_approximate ELSE ? END,
-       subtitle_provisional = CASE WHEN ? THEN 0 ELSE subtitle_provisional END,
        has_romanian_audio = CASE WHEN ? = 1 THEN 1 ELSE has_romanian_audio END,
        subtitle_checked_at = datetime('now'), updated_at = datetime('now')
        ${where}`,
@@ -597,7 +592,6 @@ function writeSubtitleStatus(
       report,
       keepApproximate,
       outcome === "downloaded_approximate" ? 1 : 0,
-      replaced ? 1 : 0,
       outcome === "audio_already_romanian" ? 1 : 0,
       ...whereArgs,
     );
@@ -608,7 +602,7 @@ export function clearMediaSubtitleStatus(torrentHash: string): void {
   getDb()
     .prepare(
       `UPDATE media SET has_romanian_subtitle = 0, subtitle_source = NULL, subtitle_detail = NULL,
-       subtitle_report = NULL, subtitle_approximate = 0, subtitle_provisional = 0,
+       subtitle_report = NULL, subtitle_approximate = 0,
        subtitle_checked_at = datetime('now'), updated_at = datetime('now')
        WHERE torrent_hash = ?`,
     )
@@ -948,7 +942,7 @@ async function replaceWithPack(
          plex_rating_key = ?, quality = ?, duration_ms = ?,
          has_romanian_subtitle = ?, has_romanian_audio = ?, subtitle_source = ?,
          subtitle_detail = ?, subtitle_checked_at = ?, subtitle_approximate = ?,
-         subtitle_report = ?, subtitle_provisional = 0, source_url = NULL, delete_requested_at = NULL,
+         subtitle_report = ?, source_url = NULL, delete_requested_at = NULL,
          delete_scheduled_at = NULL, delete_scheduled_by = NULL, updated_at = datetime('now')
        WHERE id = ?`,
     )

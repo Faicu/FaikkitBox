@@ -6,7 +6,7 @@
 // ---------------------------------------------------------------------------
 
 import { basename, dirname, extname, join } from "node:path";
-import { copyFile, readFile, rename } from "node:fs/promises";
+import { readFile, rename } from "node:fs/promises";
 import type { QbitFileInfo } from "../qbit-client";
 import type { OpenSubtitlesResult } from "./opensubtitles-client";
 import type { SubsRoSrtEntry } from "./subsro-client";
@@ -23,7 +23,6 @@ import {
   extractEpisodeKey,
   srtContentLanguage,
   pickRomanianSrt,
-  isSameTranslation,
 } from "./subtitle-checks";
 import {
   createSubtitleVerifier,
@@ -73,9 +72,6 @@ export interface ProcessMediaFileParams {
   // Subtitrarea existentă e „aproximativă”: căutăm una mai bună și o
   // înlocuim doar cu una sigur mai bună (reîncercarea zilnică).
   upgradeApproximate?: boolean;
-  // Traducere provizorie: o înlocuim cu prima traducere diferită și sigură,
-  // chiar dacă cea existentă e bine sincronizată.
-  provisional?: boolean;
 }
 
 export interface ProcessMediaFileResult {
@@ -113,7 +109,6 @@ export async function processMediaFile(
     getOsCandidates,
     getSubsRoCandidates,
     upgradeApproximate = false,
-    provisional = false,
   } = params;
 
   // Episodul țintă e cel din numele fișierului; dacă torrentul anunță altul,
@@ -294,8 +289,6 @@ export async function processMediaFile(
   let movedAside: string | undefined;
   // Setat când păstrăm .srt-ul existent doar până găsim unul mai bun.
   let upgrading: { sync: SyncMeasure | null } | null = null;
-  // Textul traducerii provizorii, ca să nu o „înlocuim” cu ea însăși.
-  let provisionalText: string | null = null;
   if (await fileExists(sidecarAbsPath)) {
     const sidecarBuf = await readFile(sidecarAbsPath).catch(() => null);
     const sidecarText = sidecarBuf ? decodeToUtf8Text(sidecarBuf).text : null;
@@ -341,12 +334,11 @@ export async function processMediaFile(
     }
     if (!reason) {
       // Deja bine sincronizată — nimic de îmbunătățit.
-      if (!provisional && (!upgradeApproximate || (check?.sync && isWellSynced(check.sync)))) {
+      if (!upgradeApproximate || (check?.sync && isWellSynced(check.sync))) {
         const { outcome, detail } = await handleSidecarSrt(sidecarAbsPath);
         return { outcome, detail };
       }
       upgrading = { sync: check?.sync ?? null };
-      if (provisional) provisionalText = sidecarText;
     } else {
       await rename(sidecarAbsPath, `${sidecarAbsPath}.respins`);
       console.log(`[subtitles] .srt existent respins (${reason}) → ${sidecarAbsPath}.respins`);
@@ -356,8 +348,8 @@ export async function processMediaFile(
   }
   // Fără variantă mai bună: .srt-ul rămâne, starea din DB nu se schimbă.
   const keepExisting = (why: string): ProcessMediaFileResult => ({
-    outcome: provisionalText != null ? "provisional_kept" : "approximate_kept",
-    detail: `${provisionalText != null ? "traducerea provizorie" : "subtitrarea aproximativă existentă"} rămâne — ${why}`,
+    outcome: "approximate_kept",
+    detail: `subtitrarea aproximativă existentă rămâne — ${why}`,
   });
   const withRejected = (detail: string) =>
     rejectedSidecar ? `${rejectedSidecar}; ${detail}` : detail;
@@ -375,13 +367,11 @@ export async function processMediaFile(
   // La înlocuirea uneia aproximative: subs.ro toate (gratuite), OpenSubtitles
   // doar cele cu release identic — altfel fiecare titlu ar consuma zilnic din
   // limita contului.
-  const candidates =
-    upgrading && provisionalText == null
-      ? ranked.filter(
-          (c) =>
-            c.source === "subsro" || (c.maxCriteria > 0 && c.matchedCriteria === c.maxCriteria),
-        )
-      : ranked;
+  const candidates = upgrading
+    ? ranked.filter(
+        (c) => c.source === "subsro" || (c.maxCriteria > 0 && c.matchedCriteria === c.maxCriteria),
+      )
+    : ranked;
   if (upgrading && candidates.length === 0) return keepExisting("nicio variantă nouă");
   if (candidates.length === 0) {
     return {
@@ -421,7 +411,6 @@ export async function processMediaFile(
       continue;
     }
     allDownloadsFailed = false;
-    if (provisionalText != null && isSameTranslation(fetched.text, provisionalText)) continue;
     const check = await verify(fetched.text);
     if (check.reason) {
       // log, nu warn: o variantă respinsă e un rezultat obișnuit, nu o eroare.
@@ -465,7 +454,6 @@ export async function processMediaFile(
       movedAside,
     };
   }
-  if (provisionalText != null) await copyFile(sidecarAbsPath, `${sidecarAbsPath}.provizoriu`);
   const result = await writeChosenSubtitle(
     best.candidate,
     destPath,
@@ -474,9 +462,7 @@ export async function processMediaFile(
     best.audioRetime,
   );
   const notes = [
-    upgrading
-      ? `a înlocuit ${provisionalText != null ? "traducerea provizorie" : "subtitrarea aproximativă de dinainte"}`
-      : null,
+    upgrading ? "a înlocuit subtitrarea aproximativă de dinainte" : null,
     compared > 1 ? `aleasă după sincronizare dintre ${compared} variante` : null,
     failures.length > 0 ? `sărite: ${failures.join("; ")}` : null,
   ].filter(Boolean);
@@ -500,6 +486,6 @@ export async function processMediaFile(
     rejected,
     movedAside,
     compared,
-    replacedApproximate: upgrading != null && provisionalText == null,
+    replacedApproximate: upgrading != null,
   };
 }
