@@ -366,6 +366,11 @@ export async function processMediaFile(
   const keepExisting = (why: string): ProcessMediaFileResult => ({
     outcome: "approximate_kept",
     detail: `subtitrarea aproximativă existentă rămâne — ${why}`,
+    // Defectul măsurat rămâne în raport: fără el, un rând vechi (fără sursă)
+    // își pierdea marcajul „aproximativă” la a doua verificare.
+    ...(upgrading?.sync && hasSyncDefect(upgrading.sync)
+      ? { sync: { score: upgrading.sync.score, offset: upgrading.sync.offset, good: false } }
+      : {}),
   });
   const withRejected = (detail: string) =>
     rejectedSidecar ? `${rejectedSidecar}; ${detail}` : detail;
