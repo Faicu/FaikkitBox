@@ -4,6 +4,7 @@
 import { detectQuality } from "@/components/filelist/quality-utils";
 import type { QualitySet } from "@/components/filelist/types";
 import type { FilelistTorrent } from "@/lib/filelist.functions";
+import { parseSeasonEpisodeFromName } from "@/lib/media/torrent-name-parse";
 import { rankTorrents, type TorrentKind } from "@/lib/media/torrent-rank";
 import type { Quality } from "./types";
 
@@ -169,4 +170,21 @@ export function friendlyReleaseName(input: {
 // Doar litere latine (cu diacritice), cifre, punctuație și spații.
 export function isLatinTitle(title: string): boolean {
   return !/[^\p{Script=Latin}\p{N}\p{P}\p{S}\p{Z}]/u.test(title);
+}
+
+// Doar un pachet de un singur sezon înlocuiește episoadele separate.
+export function singleSeasonPacks(torrents: FilelistTorrent[]): FilelistTorrent[] {
+  return torrents.filter((t) => !parseSeasonEpisodeFromName(t.name)?.seasonEnd);
+}
+
+// Butonul de pachet al unui sezon. Complet în Plex, are rost doar dacă pachetul
+// înlocuiește episoade pe torrente separate (seed pe pachet).
+export function packOffer(
+  packTorrents: FilelistTorrent[],
+  allInPlex: boolean,
+  replaceableCount: number,
+): { torrents: FilelistTorrent[]; replaces: boolean } | null {
+  const torrents = allInPlex ? singleSeasonPacks(packTorrents) : packTorrents;
+  if (torrents.length === 0 || (allInPlex && replaceableCount === 0)) return null;
+  return { torrents, replaces: allInPlex };
 }

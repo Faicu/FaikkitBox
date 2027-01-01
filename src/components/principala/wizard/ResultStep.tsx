@@ -312,6 +312,7 @@ export function ResultStep({
             </div>
             <SeasonAccordion
               seasons={seasonRows}
+              tmdbId={selected.id}
               busy={busy}
               onDownloadPack={handleDownloadPack}
               onDownloadEpisode={handleDownloadEpisode}

@@ -9,6 +9,7 @@ import {
   qualityRank,
   qualityDirection,
   pickFromSet,
+  packOffer,
   tvStatusLabel,
   ONGOING_TV_STATUSES,
 } from "./selection";
@@ -188,5 +189,28 @@ describe("numele afișat la confirmare", () => {
     const base = { year: "2019", quality: "1080p", isSeasonPack: false, fallbackTitle: "Parazit" };
     expect(friendlyReleaseName({ ...base, originalTitle: "기생충" })).toBe("Parazit 2019 1080p");
     expect(friendlyReleaseName({ ...base, originalTitle: "Amélie" })).toBe("Amélie 2019 1080p");
+  });
+});
+
+describe("packOffer", () => {
+  const pack = (name: string) => ({ name }) as unknown as FilelistTorrent;
+  const s03 = pack("Show.S03.1080p.WEB-DL");
+  const multi = pack("Show.S01-S03.1080p.WEB-DL");
+
+  it("sezon complet cu episoade separate: oferă înlocuirea, fără pachete multi-sezon", () => {
+    expect(packOffer([multi, s03], true, 10)).toEqual({ torrents: [s03], replaces: true });
+  });
+
+  it("sezon complet fără ce înlocui (venit din pachet): fără buton", () => {
+    expect(packOffer([s03], true, 0)).toBeNull();
+    expect(packOffer([multi], true, 10)).toBeNull();
+  });
+
+  it("sezon incomplet: descărcare obișnuită", () => {
+    expect(packOffer([multi, s03], false, 0)).toEqual({
+      torrents: [multi, s03],
+      replaces: false,
+    });
+    expect(packOffer([], false, 0)).toBeNull();
   });
 });

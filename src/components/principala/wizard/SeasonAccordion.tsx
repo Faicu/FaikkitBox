@@ -1,8 +1,12 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { ChevronRight, CheckCircle2, Download, Clock3, XCircle } from "lucide-react";
 
 import { Orb } from "@/components/ui/orb";
 import type { FilelistTorrent } from "@/lib/filelist.functions";
+import { getPackReplacements } from "@/lib/media/media.functions";
+import { packOffer, singleSeasonPacks } from "./selection";
 import type { Quality } from "./types";
 
 // ---------------------------------------------------------------------------
@@ -165,12 +169,14 @@ function EpisodeRow({
 
 function SeasonRow({
   season,
+  tmdbId,
   busy,
   onDownloadPack,
   onDownloadEpisode,
   onPickQuality,
 }: {
   season: SeasonRowData;
+  tmdbId: number;
   busy: boolean;
   onDownloadPack: (season: SeasonRowData, torrents: FilelistTorrent[]) => void;
   onDownloadEpisode: (
@@ -184,7 +190,15 @@ function SeasonRow({
   const badge = seasonBadge(season);
   const allInPlex =
     season.episodes.length > 0 && season.episodes.every((e) => e.availability.kind === "in_plex");
-  const hasPack = season.packTorrents.length > 0 && !allInPlex;
+  const replaceFn = useServerFn(getPackReplacements);
+  // Aceeași cheie ca în ConfirmStep, care cere acordul.
+  const replacements = useQuery({
+    queryKey: ["packReplacements", tmdbId, season.seasonNumber],
+    queryFn: () => replaceFn({ data: { tmdbId, season: season.seasonNumber } }),
+    enabled: isOpen && allInPlex && singleSeasonPacks(season.packTorrents).length > 0,
+    staleTime: 0,
+  });
+  const offer = packOffer(season.packTorrents, allInPlex, replacements.data?.length ?? 0);
 
   return (
     <div className="rounded-xl border border-border/60 overflow-hidden">
@@ -218,15 +232,15 @@ function SeasonRow({
               <Orb state="working" px={14} /> Sezonul întreg se descarcă…
             </div>
           ) : (
-            hasPack && (
+            offer && (
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => onDownloadPack(season, season.packTorrents)}
+                onClick={() => onDownloadPack(season, offer.torrents)}
                 className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50"
               >
                 <Download className="h-3.5 w-3.5" />
-                Descarcă întreg sezonul
+                {offer.replaces ? "Înlocuiește cu pachetul" : "Descarcă întreg sezonul"}
               </button>
             )
           )}
