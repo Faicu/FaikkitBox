@@ -74,12 +74,16 @@ interface ReleaseTags {
 const MEDIA_EXT_RE = /\.(?:mkv|mp4|avi|m2ts|ts|wmv|mov)$/i;
 const SUB_EXT_RE = /\.(?:srt|sub|ass|ssa)$/i;
 const SUB_LANG_RE = /\.(?:[a-z]{2,3}|forced|sdh)$/;
+// Codul de limbă rămas fără extensie (numele din arhivele subs.ro,
+// „…-GRUP.ro”) ascundea grupul. Doar româna: „.web” de la coadă e sursa.
+const BARE_RO_RE = /\.(?:ro|rum|ron)(?:\.(?:forced|sdh))?$/;
 const PLEX_ID_HINT_RE = /\s*\{(?:imdb|tmdb|tvdb)-[^}]*\}/gi;
 
 export function releaseNameOf(name: string): string {
   let file = name;
   if (SUB_EXT_RE.test(file)) file = file.replace(SUB_EXT_RE, "").replace(SUB_LANG_RE, "");
   else if (MEDIA_EXT_RE.test(file)) file = file.replace(MEDIA_EXT_RE, "");
+  else file = file.replace(BARE_RO_RE, "");
   // Folderul se taie doar din căi — un nume OpenSubtitles poate conține „/”.
   if (file !== name) file = file.split(/[\\/]/).pop() ?? file;
   return file.replace(PLEX_ID_HINT_RE, "").trim();

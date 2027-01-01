@@ -61,3 +61,16 @@ describe("releaseNameOf / scorarea subtitrărilor", () => {
     expect(bluray?.matchedCriteria).toBe(0);
   });
 });
+
+describe("cod de limbă fără extensie", () => {
+  it("„-GRUP.ro” păstrează grupul", () => {
+    const target = "Film.2026.1080p.AMZN.WEB-DL.H.264-TURG";
+    const best = pickBestByRelease(
+      [`${target}.ro`],
+      (r) => r,
+      () => 0,
+      target,
+    );
+    expect(best).toMatchObject({ matchedCriteria: 5, maxCriteria: 5 });
+  });
+});
